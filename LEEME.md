@@ -23,6 +23,11 @@ App web de ajedrez para que Julieta juegue contra Juli desde el iPhone. Todo est
 - **Si alguien se demora:** a los ~5 s de silencio, el robot rival lo molesta («¡Julieta, te estás demorandooo! ¿Qué pasa, tienes miedo?») hasta 4 veces, cada vez más espaciado. Si no hay un robot rival, el robot de la casa da ánimo; en línea comenta que el otro se demora.
 - **Muchas frases nuevas** de cada robot, sin repetirse hasta agotar la lista: al empezar, en la revancha, cuando va ganando (+5), cuando va perdiendo, cuando hay remontada, cuando tiene mate en 1 («creo que encontré algo muy bueno…»), cuando siente peligro, y al ganar o perder.
 
+## Versión 5 (13-dic-2026): elegir voz
+- En Ajustes → Sonido y voz hay un selector de voz para Juli y otro para el robot de papá, cada uno con su botón «Probar». La elección se guarda en el teléfono.
+- «Automática» elige primero las voces **Premium** y después las **Mejoradas** (en es-CL, es-MX, es-US, es-419 y es-ES, en ese orden). Deja fuera las voces de juguete (Eddy, Rocko, Grandpa…) y cambia menos el tono para que no suenen artificiales.
+- Para bajar voces mejores en el iPhone: Ajustes → Accesibilidad → Contenido leído → Voces → Español. Elige, por ejemplo, Paulina o Mónica para Juli, o Jorge o Juan para papá, y descarga la versión Mejorada o Premium.
+
 ## Juego en línea: lo que tienes que crear
 El enlace de Claude no deja que la página se conecte a otros servidores, así que el juego en línea solo funciona en la app instalada (pasos de abajo).
 
