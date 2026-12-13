@@ -158,7 +158,9 @@ input[type=text],input[type=password]{width:100%;font:500 17px "Baloo 2",sans-se
   <div class="tabs" id="tabMode"><button data-v="local">En este teléfono</button><button data-v="online">En línea</button></div>
   <div id="pLocal">
    <label class="t">Blancas</label><div class="seg" id="segW"></div>
+   <input type="text" id="nmW" maxlength="16" autocomplete="off" placeholder="Nombre de quien juega con blancas" style="margin-top:8px">
    <label class="t">Negras</label><div class="seg" id="segB"></div>
+   <input type="text" id="nmB" maxlength="16" autocomplete="off" placeholder="Nombre de quien juega con negras" style="margin-top:8px">
    <label class="t">Los robots juegan</label><div class="seg" id="segLevel"></div>
    <div class="row"><button class="btn" id="nCancel">Cancelar</button><button class="btn main" id="nGo">¡A jugar!</button></div>
   </div>
@@ -418,7 +420,7 @@ const ALPHA='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const rnd=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return[...a].map(x=>ALPHA[x%ALPHA.length]).join('')};
 
 /* ---------- Ajustes (se guardan solo en este teléfono) ---------- */
-let cfg={id:'',sound:true,voice:true,board:'juli',pieces:'svg',home:'juli',papaName:'Robot de papá',send:false,ip:{juli:'',papa:''},mq:{url:'',user:'',pass:'',name:''}};
+let cfg={id:'',pn:{w:'Julieta',b:'Papá'},sound:true,voice:true,board:'juli',pieces:'svg',home:'juli',papaName:'Robot de papá',send:false,ip:{juli:'',papa:''},mq:{url:'',user:'',pass:'',name:''}};
 try{const c=JSON.parse(localStorage.getItem(CFG)||'null');if(c)cfg={...cfg,...c,ip:{...cfg.ip,...c.ip},mq:{...cfg.mq,...c.mq}}}catch(e){}
 const saveCfg=()=>{try{localStorage.setItem(CFG,JSON.stringify(cfg))}catch(e){}};
 if(!cfg.id){cfg.id=rnd(10);saveCfg()}
@@ -431,7 +433,7 @@ const rname=r=>r==='papa'?(cfg.papaName||'Robot de papá'):'Juli';
 const isRobot=k=>k==='juli'||k==='papa';
 
 /* ---------- Estado ---------- */
-let S,hist=[],mvs=[],seats={w:'human',b:'juli'},level=1,mode='local',sel=-1,legalNow=[],over=null,busy=false,hint=null,pending=null,idleT=0,asleep=false,token=0,speaker='juli';
+let names={w:'Julieta',b:'Papá'},S,hist=[],mvs=[],seats={w:'human',b:'juli'},level=1,mode='local',sel=-1,legalNow=[],over=null,busy=false,hint=null,pending=null,idleT=0,asleep=false,token=0,speaker='juli';
 const net={client:null,code:'',color:'w',seq:0,state:null,peer:null,status:'off',creating:null};
 
 /* ---------- Cara (nombres de emoción de Xiaozhi) ---------- */
@@ -487,7 +489,119 @@ function drawFace(emo,rid){
  </svg>`;
  $('who').textContent=rname(rid);
 }
-function say(rid,emo,text,ev){speaker=rid;drawFace(emo,rid);$('bubble').textContent=text;speak(rid,text,ev||'');sendRobot(rid,emo,text,ev||'')}
+/* ---------- Cola de mensajes: cada cara y texto se queda un rato y no se corta la voz ---------- */
+const Q=[];let cur=null;
+const LOW=new Set(['move','thinking','settings','resync','tease','wake','hello']);
+const SKIP=new Set(['net_connecting','thinking','resync','hello','settings']);
+function say(rid,emo,text,ev){
+ ev=ev||'';
+ if(ev==='thinking'&&(cur||Q.length))return;
+ for(let i=Q.length-1;i>=0;i--)if(SKIP.has(Q[i].ev))Q.splice(i,1);
+ Q.push({rid,emo,text,ev});
+ while(Q.length>3){const i=Q.findIndex(x=>LOW.has(x.ev));if(i<0)break;Q.splice(i,1)}
+ if(cur&&SKIP.has(cur.ev)&&ev!=='thinking'&&cur.ev!==ev){cur.done=true;cur=null;if(hasTTS)try{speechSynthesis.cancel()}catch(e){}}
+ if(!cur)pump();
+}
+function pump(){
+ const it=Q.shift();cur=it||null;if(!it)return;
+ speaker=it.rid;drawFace(it.emo,it.rid);$('bubble').textContent=it.text;sendRobot(it.rid,it.emo,it.text,it.ev);
+ const min=it.ev==='thinking'?0:Math.min(7000,Math.max(2600,1400+it.text.length*55));
+ let timed=false,spoken=true;
+ const fin=()=>{if(it.done||!timed||!spoken)return;it.done=true;clearTimeout(safe);if(cur===it){cur=null;pump()}};
+ spoken=!speak(it.rid,it.text,it.ev,()=>{spoken=true;fin()});
+ const safe=setTimeout(()=>{spoken=true;timed=true;fin()},min+10000);
+ setTimeout(()=>{timed=true;fin()},min);
+}
+function hush(){Q.length=0;if(cur)cur.done=true;cur=null;if(hasTTS)try{speechSynthesis.cancel()}catch(e){}}
+const quiet=()=>!cur&&!Q.length;
+function whenQuiet(fn,max=9000){const t0=Date.now();(function loop(){if(quiet()||Date.now()-t0>max)fn();else setTimeout(loop,150)})()}
+
+/* ---------- Frases (cada robot con su estilo; no se repiten hasta agotar la lista) ---------- */
+const bags=new Map();
+function draw(list){let b=bags.get(list);if(!b||!b.length){b=list.slice().sort(()=>Math.random()-.5);const last=bags.get(list+'_last');if(b.length>1&&b[b.length-1]===last)b.unshift(b.pop());bags.set(list,b)}const t=b.pop();bags.set(list+'_last',t);return t}
+const un=x=>(x==='reina'||x==='torre'?'una ':'un ')+x;
+const fill=(t,c)=>t.replace(/\{(\w+)\}/g,(_,k)=>c[k]!=null?c[k]:'');
+const PH={
+ juli:{
+  start:['¡Hola, {n}! Hoy te voy a ganar… o eso creo.','¡{n}! Prepárate, he estado practicando toda la noche.','¡Que gane la mejor jugada, {n}!','¡Yupi, ajedrez con {n}! Mi juego favorito.','{n}, te advierto que hoy me siento muy inteligente.','¡A jugar, {n}! Mis piezas están listas.'],
+  rematch:['¡Revancha! Esta vez no te la dejo fácil, {n}.','¡Otra vez! Ahora sí voy en serio, {n}.','¡Me encanta jugar contigo, {n}! Vamos de nuevo.','Revancha aceptada. ¡Prepárate, {n}!'],
+  start_fan:['¡{n}, yo te ayudo a ganar!','¡Vamos, {n}! Estoy de tu lado.','¡Ánimo, {n}! Juntos somos un gran equipo.'],
+  robots:['¡Robot contra robot! A ver quién es más listo.','¡Duelo de robots! Mira bien cómo jugamos.'],
+  tease:['¡{n}, te estás demorandooo! ¿Qué pasa, tienes miedo?','Mmm, {n} piensa y piensa… ¿estás planeando ganarme?','Tic, tac, tic, tac… ¡te toca, {n}!','¿Hola? ¿{n}? ¡Sigo aquí esperando!','¡{n}, me voy a quedar dormida de tanto esperar!','¿Estás contando las piezas, {n}?','¡Uy, {n}, ese plan debe ser súper secreto!','¿Tanto miedo te doy, {n}? ¡Ji, ji!','{n}, ¿te ayudo a mover? ¡Es broma!','Mientras piensas voy a pulir mis orejitas, {n}.'],
+  cheer:['Tómate tu tiempo, {n}. Piensa bien.','¡Tú puedes, {n}! Mira bien todo el tablero.','Pista secreta: fíjate si alguna pieza está sin proteger, {n}.','¡Vamos, {n}! Tu próxima jugada va a ser genial.'],
+  wait_remote:['{n} está pensando mucho… ¡algo trama!','Esperando a {n}… tic, tac.','¿Qué estará planeando {n}? ¡Atenta!','{n} se está demorando. ¿Tendrá miedo?'],
+  winning:['¡Creo que voy ganando, {n}!','¡Ji, ji! Esto se está poniendo bueno para mí.','¡Mis piezas están felices hoy!','{n}, cuidado, que vengo con todo.'],
+  losing:['¡Ay, {n}, me estás ganando!','¡Qué bien juegas, {n}!','Necesito un milagro… ¡o una reina nueva!','¡{n}, déjame alguna pieza, por favor!'],
+  comeback:['¡Volví al juego, {n}!','¡Ajá! Esto se puso emocionante otra vez.','¡No me rindo nunca, {n}!'],
+  hcomeback:['¡Uy, {n} se está recuperando!','¡Qué buena remontada, {n}!'],
+  mate_soon:['Uy, {n}… creo que encontré algo muy bueno.','Mmm… ¡esta jugada me gusta mucho!','¡{n}, prepárate para una sorpresa!'],
+  danger:['Mmm… siento que estoy en peligro.','¡Ay, ay, ay! No me gusta cómo se ve esto.','Tengo un mal presentimiento…'],
+  mate_hint:['¡{n}, mira bien! Hay una jugada genial escondida.','¡Psst, {n}! Creo que puedes ganar ahora mismo.'],
+  g_promo:['¡Mi peón se convirtió en {pr}!','¡Mi peoncito creció y ahora es {pr}!'],
+  g_check:['¡Jaque! Cuida a tu rey, {n}.','¡Jaque! ¿Qué vas a hacer ahora, {n}?','¡Jaque, {n}! ¡Ji, ji!'],
+  g_capbig:['¡Ñam! Me comí tu {x}, {n}.','¡Uy, {n}! Me quedo con tu {x}.','¡Mira, {n}! Ahora tu {x} es mía.'],
+  g_cap:['Me llevo tu {x}, {n}.','¡Te gané {ux}!','¡Ñam, ñam! Qué rico {ux}.','Gracias por {ux}, {n}.'],
+  g_castle:['Me enroqué. Mi rey ya está seguro.','¡Enroque! Mi rey se fue a su castillo.'],
+  g_move:['Muevo mi {p} a {sq}.','Mi {p} va a {sq}.','Mmm… {p} a {sq}.','Pongo mi {p} en {sq}.'],
+  b_promo:['¡Coronaste, {n}! Ahora tienes {upr} nueva.','¡Uy! Tu peón ahora es {pr}.'],
+  b_q:['¡Noooo, mi reina!','¡Mi reinita! ¿Por qué, {n}?','¡Ay, {n}! Esa reina era mi favorita.'],
+  b_r:['¡Mi torre! Eso me dolió.','¡Ay, {n}, mi torre!'],
+  b_minor:['¡Oh! Me ganaste {ux}.','¡Uy, {n}! Se fue mi {x}.','¡No vi venir eso, {n}!'],
+  b_p:['Adiós, peoncito.','¡Mi peón! Bueno, tengo más.','Ese peón era valiente.'],
+  b_check:['¡Uy, jaque! Tengo que salvar a mi rey.','¡Jaque! ¡Qué susto, {n}!'],
+  f_promo:['¡Coronaste, {n}! ¡Qué bien!'],
+  f_check:['¡Jaque! Muy bien jugado, {n}.','¡Eso, {n}! ¡Jaque!'],
+  f_capbig:['¡Sí, {n}! Le ganaste su {x}.','¡Bravo, {n}! ¡Su {x} es tuya!'],
+  f_cap:['¡Bien, {n}! Te comiste su {x}.','¡Muy bien, {n}!'],
+  f_castle:['¡Buen enroque, {n}! Tu rey está seguro.'],
+  f_wait:['Buena jugada, {n}. Ahora piensa {m}…','Listo. Esperemos a {m}.'],
+  o_promo:['¡Uy! Coronó un peón. ¡Cuidado, {n}!'],
+  o_q:['¡Noooo, te comió la reina, {n}!'],
+  o_r:['¡Ay, {n}, perdiste una torre!'],
+  o_minor:['¡Uy! Te comió {ux}, {n}.'],
+  o_p:['Te comió un peón. No pasa nada, ¡seguimos, {n}!'],
+  o_check:['¡Te dieron jaque, {n}! Protege a tu rey.'],
+  o_move:['{m} movió su {p} a {sq}. ¡Te toca, {n}!'],
+  win:['Jaque mate. ¡Gané yo! Pero jugaste muy bien, {n}. ¿Otra?','¡Jaque mate! ¡Bien, gané! Gracias por jugar, {n}.','¡Gané esta vez, {n}! La próxima seguro me ganas tú.'],
+  lose:['Jaque mate. ¡Me ganaste, {n}! ¿Me das la revancha?','¡Jaque mate! ¡Eres increíble, {n}!','¡Me ganaste, {n}! Voy a practicar más para la próxima.'],
+  fwin:['¡Jaque mate! ¡Ganaste, {n}! ¡Qué partidazo!','¡Ganaste, {n}! ¡Eres una estrella del ajedrez!'],
+  flose:['Esta vez ganó {m}. ¡La próxima ganamos, {n}!','¡Casi, {n}! La próxima es nuestra.']
+ },
+ papa:{
+  start:['Iniciando partida contra {n}. Probabilidad de victoria: muy alta. Bip.','Hola, {n}. Mis circuitos están listos para el ajedrez.','Cargando estrategia secreta… ¡Listo, {n}!','Modo campeón activado. ¡Suerte, {n}, la vas a necesitar!','Sistemas en línea. Que comience el duelo, {n}.'],
+  rematch:['Revancha detectada. Recalibrando para ganar, {n}.','¿Otra partida, {n}? Mis baterías están cargadas.','Reiniciando tablero. Esta vez no hay errores. Bip.'],
+  start_fan:['{n}, activé el modo ayudante. ¡Vamos!','Análisis listo. ¡A ganar, {n}!'],
+  robots:['Duelo de máquinas iniciado. Bip bup.'],
+  tease:['Tiempo de espera excedido. ¿{n}, sigues ahí?','Mis sensores detectan mucho pensamiento, {n}. ¿Plan secreto?','Bip… bip… bip… esperando la jugada de {n}.','{n}, en este tiempo yo calculé un millón de jugadas.','¿Tienes miedo, {n}? Los robots no mordemos.','Entrando en modo ahorro de energía… ¡es broma, {n}, juega!','{n}, ¿necesitas una actualización de software?','Alerta: {n} se está demorandooo.'],
+  cheer:['Calma, {n}. Analiza el tablero.','Procesando… {n} va a encontrar una buena jugada.'],
+  wait_remote:['{n} lleva mucho tiempo calculando… sospechoso.','Esperando señal de {n}. Bip.'],
+  winning:['Probabilidad de victoria: noventa y nueve por ciento.','Mis cálculos dicen que gano pronto, {n}.','Todo va según mi algoritmo. Bip bup.'],
+  losing:['Advertencia: el sistema está perdiendo.','{n}, ¿quién te enseñó a jugar así? ¡Impresionante!','Error, error… esto no estaba en mis cálculos.'],
+  comeback:['Reinicio completado. ¡Estoy de vuelta, {n}!','Recuperando terreno. Bip bup.'],
+  hcomeback:['Alerta: {n} se está recuperando.'],
+  mate_soon:['Detecto una oportunidad muy interesante, {n}…','Calculando el golpe final…'],
+  danger:['Alerta de peligro en mis sensores.','Mmm… mi rey tiene frío.'],
+  mate_hint:['{n}, mis sensores detectan una jugada ganadora.'],
+  g_promo:['¡Actualización instalada! Mi peón ahora es {pr}.'],
+  g_check:['¡Jaque! Bip bup, tu rey está en peligro, {n}.','¡Jaque! Lo calculé hace tres jugadas.'],
+  g_capbig:['¡Pieza grande detectada y capturada: tu {x}!','Objetivo eliminado: tu {x}, {n}.'],
+  g_cap:['Captura completada: tu {x}.','Bip. Tu {x} ahora es mío.','Gracias por {ux}, {n}. Muy amable.'],
+  g_castle:['Enroque ejecutado. Rey protegido al cien por ciento.'],
+  g_move:['{P} a {sq}. Bip.','Ejecutando: {p} a {sq}.','{P} a {sq}. Todo según el plan.'],
+  b_q:['¡Error cuatrocientos cuatro: reina no encontrada!','¡Alerta roja! ¡Mi reina!'],
+  b_r:['¡Alerta! Perdí una torre.'],
+  b_minor:['Recalculando… perdí {ux}.','Daño detectado: me falta {ux}.'],
+  b_p:['Un peón menos. Sin problema.','Peón perdido. Daño mínimo.'],
+  b_check:['¡Jaque! Activando modo defensa.'],
+  f_check:['¡Jaque! Así se hace, {n}. Bip bup.'],
+  f_capbig:['¡Golpe crítico! Le quitaste su {x}, {n}.'],
+  f_cap:['Captura confirmada: su {x}. ¡Bien, {n}!'],
+  o_q:['¡Alerta roja! Te comieron la reina, {n}.'],
+  win:['Jaque mate. Victoria para las máquinas. ¡Pero jugaste muy bien, {n}!','Jaque mate. Mis cálculos eran correctos. ¿Revancha, {n}?'],
+  lose:['Jaque mate. Sistema derrotado. ¡Eres muy fuerte, {n}!','Jaque mate… necesito una actualización. ¡Bien jugado, {n}!']
+ }
+};
+function line(rid,key,c){const L=(PH[rid]&&PH[rid][key])||PH.juli[key];return L?fill(draw(L),c):''}
 
 /* ---------- Sonidos (sintetizados, sin archivos) ---------- */
 let AC=null;
@@ -521,15 +635,15 @@ function pickVoice(rid){
  if(rid==='papa')return vs.find(v=>/jorge|diego|juan|carlos|pablo|eddy|reed|rocko|grandpa|male/i.test(v.name)&&!/female/i.test(v.name))||vs[1]||vs[0];
  return vs.find(v=>/paulina|m[oó]nica|francisca|marisol|sabina|flo|sandy|shelley|female/i.test(v.name))||vs[0];
 }
-function speak(rid,text,ev){
- if(!cfg.voice||!hasTTS||ev==='thinking'||!text)return;
+function speak(rid,text,ev,done){
+ if(!cfg.voice||!hasTTS||ev==='thinking'||!text)return false;
  try{
-  speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(text.replace(/…/g,'.').replace(/Zzz/g,'Zzzz'));
   const v=pickVoice(rid);if(v){u.voice=v;u.lang=v.lang}else u.lang='es-CL';
   u.pitch=rid==='papa'?.7:1.35;u.rate=rid==='papa'?.95:1.05;
-  speechSynthesis.speak(u);
- }catch(e){}
+  if(done){u.onend=done;u.onerror=done}
+  speechSynthesis.speak(u);return true;
+ }catch(e){return false}
 }
 let unlocked=false;
 function unlock(){ac();if(unlocked)return;unlocked=true;if(hasTTS)try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
@@ -554,7 +668,7 @@ function nameOf(c){
  if(isRobot(k))return rname(k);
  if(k==='remote')return(net.state&&net.state.seats[c]&&net.state.seats[c].name)||'Rival';
  if(mode==='online')return cfg.mq.name||'Tú';
- return localHumans().length===2?(c==='w'?'Blancas':'Negras'):'Tú';
+ return names[c]||(c==='w'?'Blancas':'Negras');
 }
 // el robot que habla: el que juega, o si no hay, el de esta casa (que anima al jugador de aquí)
 function sideOf(rid){
@@ -570,54 +684,93 @@ function comment(m){
  const rid=isRobot(seats[mover])?seats[mover]:(isRobot(seats[S.turn])?seats[S.turn]:homeSpeaker());
  const {c:side,role}=sideOf(rid);
  const cap=m.c?m.c.toLowerCase():null,pc=m.p.toLowerCase(),chk=inCheck(S),X=cap&&NAME[cap];
- const P=rid==='papa';
- const s=(e,t,ev,tp)=>{if(P&&tp)t=tp;say(rid,e,Array.isArray(t)?pick(t):t,ev);return true};
+ const human=role==='play'?other(side):side;
+ const c={n:human?nameOf(human):'',m:nameOf(mover),x:X||'',ux:X?un(X):'',p:NAME[pc],P:NAME[pc][0].toUpperCase()+NAME[pc].slice(1),sq:sqName(m.t),pr:m.promo?NAME[m.promo]:'',upr:m.promo?un(NAME[m.promo]):''};
+ const s=(e,key,ev,extra)=>{say(rid,e,line(rid,key,c)+(extra||''),ev);return true};
  if(over)return true;
  if(role==='tv'){
   const who=nameOf(mover);
-  if(m.promo)return s('surprised',`¡${who} coronó un peón!`,'promotion');
-  if(chk)return s('surprised',`¡Jaque de ${who}!`,'check');
-  if(cap)return s(VAL[cap]>=500?'shocked':'surprised',`¡${who} captura un${cap==='r'||cap==='q'?'a':''} ${X}!`,'capture');
-  return s('neutral',`Le toca a ${nameOf(S.turn)}.`,'move');
+  if(m.promo)return say(rid,'surprised',`¡${who} coronó un peón!`,'promotion'),true;
+  if(chk)return say(rid,'surprised',`¡Jaque de ${who}!`,'check'),true;
+  if(cap)return say(rid,VAL[cap]>=500?'shocked':'surprised',`¡${who} captura ${un(X)}!`,'capture'),true;
+  return false;
  }
  if(mover===side){
   if(role==='play'){
-   if(m.promo)return s('cool',`¡Mi peón se convirtió en ${NAME[m.promo]}!`,'promotion',`¡Actualización instalada! Mi peón ahora es ${NAME[m.promo]}.`);
-   if(chk)return s('winking',['¡Jaque! Cuida a tu rey.','¡Jaque! ¿Qué vas a hacer ahora?'],'check_given',['¡Jaque! Bip bup, tu rey está en peligro.','¡Jaque! Lo calculé hace tres jugadas.']);
-   if(cap&&VAL[cap]>=500)return s('laughing',`¡Ñam! Me comí tu ${X}.`,'capture_big',`¡Pieza grande detectada y capturada: tu ${X}!`);
-   if(cap)return s('happy',[`Me llevo tu ${X}.`,`¡Te gané un${cap==='q'||cap==='r'?'a':''} ${X}!`],'capture',[`Captura completada: tu ${X}.`,`Bip. Tu ${X} ahora es mío.`]);
-   if(m.cs)return s('confident','Me enroqué. Mi rey ya está seguro.','castle','Enroque ejecutado. Rey protegido al cien por ciento.');
-   return s('neutral',`Muevo mi ${NAME[pc]} a ${sqName(m.t)}.${isRobot(seats[S.turn])?'':' ¡Te toca!'}`,'move',`${NAME[pc][0].toUpperCase()+NAME[pc].slice(1)} a ${sqName(m.t)}. Bip.${isRobot(seats[S.turn])?'':' Tu turno.'}`);
+   if(m.promo)return s('cool','g_promo','promotion');
+   if(chk)return s('winking','g_check','check_given');
+   if(cap&&VAL[cap]>=500)return s('laughing','g_capbig','capture_big');
+   if(cap)return s('happy','g_cap','capture');
+   if(m.cs)return s('confident','g_castle','castle');
+   return s('neutral','g_move','move',isRobot(seats[S.turn])?'':pick([` ¡Te toca, ${c.n}!`,' ¡Te toca!','']));
   }
-  if(m.promo)return s('loving','¡Coronaste! ¡Qué bien!','promotion');
-  if(chk)return s('winking','¡Jaque! Muy bien jugado.','check_given','¡Jaque! Así se hace, bip bup.');
-  if(cap&&VAL[cap]>=500)return s('laughing',`¡Sí! Le ganaste su ${X}.`,'capture_big',`¡Golpe crítico! Le quitaste su ${X}.`);
-  if(cap)return s('happy',`¡Bien! Te comiste su ${X}.`,'capture',`Captura confirmada: su ${X}. ¡Bien!`);
-  if(m.cs)return s('confident','¡Buen enroque! Tu rey está seguro.','castle');
-  if(seats[S.turn]==='remote')return s('neutral',[`Buena jugada. Ahora piensa ${nameOf(S.turn)}…`,`Listo. Esperemos a ${nameOf(S.turn)}.`],'move');
+  if(m.promo)return s('loving','f_promo','promotion');
+  if(chk)return s('winking','f_check','check_given');
+  if(cap&&VAL[cap]>=500)return s('laughing','f_capbig','capture_big');
+  if(cap)return s('happy','f_cap','capture');
+  if(m.cs)return s('confident','f_castle','castle');
+  if(seats[S.turn]==='remote'){c.m=nameOf(S.turn);return s('neutral','f_wait','move')}
   return false;
  }
- // movió el rival del lado de este robot
  if(role==='play'){
-  if(m.promo)return s('surprised',`¡Coronaste! Ahora tienes una ${NAME[m.promo]} nueva.`,'promotion');
-  if(cap==='q')return s('shocked','¡Noooo, mi reina!','lost_queen','¡Error cuatrocientos cuatro: reina no encontrada!');
-  if(cap==='r')return s('shocked','¡Mi torre! Eso me dolió.','lost_big','¡Alerta! Perdí una torre.');
-  if(cap==='n'||cap==='b')return s('surprised',`¡Oh! Me ganaste un ${X}.`,'lost_piece',`Recalculando… perdí un ${X}.`);
-  if(cap==='p')return s('sad','Adiós, peoncito.','lost_pawn','Un peón menos. Sin problema.');
-  if(chk)return s('embarrassed','¡Uy, jaque! Tengo que salvar a mi rey.','check_received','¡Jaque! Activando modo defensa.');
+  if(m.promo)return s('surprised','b_promo','promotion');
+  if(cap==='q')return s('shocked','b_q','lost_queen');
+  if(cap==='r')return s('shocked','b_r','lost_big');
+  if(cap==='n'||cap==='b')return s('surprised','b_minor','lost_piece');
+  if(cap==='p')return s('sad','b_p','lost_pawn');
+  if(chk)return s('embarrassed','b_check','check_received');
   return false;
  }
- if(m.promo)return s('shocked','¡Uy! Coronó un peón. ¡Cuidado!','promotion');
- if(cap==='q')return s('shocked','¡Noooo, te comió la reina!','lost_queen','¡Alerta roja! Te comieron la reina.');
- if(cap==='r')return s('shocked','¡Ay, perdiste una torre!','lost_big');
- if(cap==='n'||cap==='b')return s('surprised',`¡Uy! Te comió un ${X}.`,'lost_piece');
- if(cap==='p')return s('sad','Te comió un peón. No pasa nada, ¡seguimos!','lost_pawn');
- if(chk)return s('surprised','¡Te dieron jaque! Protege a tu rey.','check_received');
- return s('neutral',`${nameOf(mover)} movió su ${NAME[pc]} a ${sqName(m.t)}. ¡Te toca!`,'move');
+ if(m.promo)return s('shocked','o_promo','promotion');
+ if(cap==='q')return s('shocked','o_q','lost_queen');
+ if(cap==='r')return s('shocked','o_r','lost_big');
+ if(cap==='n'||cap==='b')return s('surprised','o_minor','lost_piece');
+ if(cap==='p')return s('sad','o_p','lost_pawn');
+ if(chk)return s('surprised','o_check','check_received');
+ return s('neutral','o_move','move');
+}
+/* ---------- Cómo va la partida: va ganando, remontada, mate cerca ---------- */
+let mood={};
+const material=c=>{let v=0;for(const p of S.b)if(p&&p!=='k'&&p!=='K')v+=(col(p)===c?1:-1)*VAL[p.toLowerCase()];return Math.round(v/100)};
+function mateIn1(st){for(const m of legal(st)){const ms=legal(m.n);if(!ms.length&&attacked(m.n.b,kingOf(m.n.b,m.n.turn),st.turn))return m}return null}
+function situation(){
+ if(over)return;
+ const rid=[S.turn,other(S.turn)].map(c=>seats[c]).find(isRobot)||homeSpeaker();
+ const {c:side,role}=sideOf(rid);if(role==='tv'||!side)return;
+ const human=role==='play'?other(side):side,c={n:nameOf(human),m:nameOf(other(human))};
+ const bal=material(side);
+ if(role==='play'){
+  if(bal>=5&&!mood.win){mood.win=1;say(rid,'confident',line(rid,'winning',c),'winning')}
+  else if(bal<=-5&&!mood.lose){mood.lose=1;say(rid,'sad',line(rid,'losing',c),'losing')}
+  else if(mood.low&&bal>=0&&!mood.cb){mood.cb=1;say(rid,'cool',line(rid,'comeback',c),'comeback')}
+  else if(mood.high&&bal<=0&&!mood.hcb){mood.hcb=1;say(rid,'surprised',line(rid,'hcomeback',c),'comeback')}
+ }else{
+  if(bal>=5&&!mood.win){mood.win=1;say(rid,'happy',`¡Vas ganando, ${c.n}! ¡Sigue así!`,'winning')}
+  else if(bal<=-5&&!mood.lose){mood.lose=1;say(rid,'embarrassed',`Uy, vamos un poco atrás, ${c.n}. ¡Pero se puede remontar!`,'losing')}
+ }
+ if(bal<=-3)mood.low=1;if(bal>=3)mood.high=1;
+ const k=`${mvs.length}`;
+ if(mood.mk===k)return;mood.mk=k;
+ if(seats[S.turn]===rid&&role==='play'&&mateIn1(S))say(rid,'winking',line(rid,'mate_soon',c),'mate_soon');
+ else if(S.turn===human&&seats[S.turn]==='human'&&mateIn1(S)&&Math.random()<.7)say(rid,role==='play'?'embarrassed':'surprised',line(rid,role==='play'?'danger':'mate_hint',c),'danger');
+}
+
+/* ---------- Si alguien se demora ---------- */
+let slowT=0,slowN=0;
+function armSlow(){clearTimeout(slowT);slowN=0;if(over)return;slowT=setTimeout(slowFire,slowN?9000:5500)}
+function slowFire(){
+ if(over||busy)return;
+ const k=seats[S.turn];if(k!=='human'&&k!=='remote')return;
+ if(!quiet()){slowT=setTimeout(slowFire,1500);return}
+ const opp=seats[other(S.turn)],n=nameOf(S.turn);
+ if(k==='remote')say(homeSpeaker(),'thinking',line(homeSpeaker(),'wait_remote',{n}),'tease');
+ else if(isRobot(opp))say(opp,pick(['winking','silly','funny','confused']),line(opp,'tease',{n}),'tease');
+ else say(homeSpeaker(),'happy',line(homeSpeaker(),'cheer',{n}),'tease');
+ slowN++;if(slowN<4)slowT=setTimeout(slowFire,9000+slowN*4000);
 }
 
 /* ---------- Partida ---------- */
-function save(){try{localStorage.setItem(KEY,JSON.stringify({v:2,seats,level,mode,code:net.code,color:net.color,moves:mvs.map(uci)}))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({v:2,seats,names,level,mode,code:net.code,color:net.color,moves:mvs.map(uci)}))}catch(e){}}
 function replay(list){
  let s=fromFEN(START);const h=[s],ms=[];
  for(const u of list){if(typeof u!=='string')return null;const m=legal(s).find(x=>uci(x)===u);if(!m)return null;s=m.n;h.push(s);ms.push(m)}
@@ -635,20 +788,27 @@ function result(){
 function setPosition(list){
  const r=replay(list)||replay([]);S=r.s;hist=r.h;mvs=r.ms;sel=-1;hint=null;legalNow=legal(S);over=result();
 }
-function startLocal(w,b,lvl){
- leaveRoom();mode='local';seats={w,b};level=lvl;token++;busy=false;
+function startLocal(w,b,lvl,nm){
+ const again=mode==='local'&&seats.w===w&&seats.b===b&&mvs.length>0;
+ leaveRoom();hush();mode='local';seats={w,b};level=lvl;token++;busy=false;mood={};
+ if(nm)names={...names,...nm};
  setPosition([]);save();render();
  const robots=[w,b].filter(isRobot);
- if(robots.length===2)say('juli'===w?'juli':w,'happy','¡Robot contra robot! Mira cómo jugamos.','new_game');
- else if(robots.length===1){const r=robots[0];say(r,'happy',seats.w===r?`¡Hola! Soy ${rname(r)}. Yo tengo las blancas, así que empiezo yo.`:`¡Hola! Soy ${rname(r)}. Tú tienes las blancas, así que mueves primero.`,'new_game')}
- else say(cfg.home,'happy','¡Dos jugadores! Yo miro y comento. Empiezan las blancas.','new_game');
+ if(robots.length===2)say(w,'happy',line(w,'robots',{}),'new_game');
+ else if(robots.length===1){
+  const r=robots[0],h=other(seats.w===r?'w':'b'),c={n:nameOf(h)};
+  say(r,'happy',line(r,again?'rematch':'start',c)+(seats.w===r?' Yo tengo las blancas, así que empiezo yo.':' Tú tienes las blancas, así que mueves primero.'),'new_game');
+ }
+ else say(cfg.home,'happy',`¡${names.w} contra ${names.b}! Yo miro y comento. Empiezan las blancas.`,'new_game');
  next(900);
 }
 function next(delay){
- if(over){setTimeout(showEnd,1100);return}
+ clearTimeout(slowT);
+ if(over){whenQuiet(showEnd,6000);return}
+ situation();
  const k=seats[S.turn];
  if(isRobot(k))robotTurn(k,delay);
- else{busy=false;render();resetIdle()}
+ else{busy=false;render();resetIdle();whenQuiet(armSlow,8000)}
 }
 function applyMove(m){
  S=m.n;hist.push(S);mvs.push(m);sel=-1;hint=null;legalNow=legal(S);over=result();
@@ -657,6 +817,7 @@ function applyMove(m){
  return comment(m);
 }
 function humanMove(m){
+ clearTimeout(slowT);
  const notable=applyMove(m);
  if(mode==='online')publishMoves();
  next(notable?1500:350);
@@ -665,14 +826,16 @@ function robotTurn(rid,delay){
  busy=true;render();const t=token;
  setTimeout(()=>{
   if(t!==token)return;
+  whenQuiet(()=>{if(t!==token)return;
   say(rid,'thinking',pick(ROBOT[rid].think),'thinking');render();
   setTimeout(()=>{
    if(t!==token)return;
    const m=think(S,{...LEVELS[level],aggr:ROBOT[rid].aggr});busy=false;
    if(!m){render();return}
    const notable=applyMove(m);
-   next(isRobot(seats[S.turn])?(notable?1800:1100):0);
-  },380);
+   next(isRobot(seats[S.turn])?600:0);
+  },700);
+  });
  },delay);
 }
 function showEnd(){
@@ -683,10 +846,11 @@ function showEnd(){
   const w=o.win;icon=glyph(w==='w'?'K':'k');
   if(mine.length===1)title=w===mine[0]?'¡Ganaste!':`Ganó ${nameOf(w)}`;else title=`¡Ganó ${nameOf(w)}!`;
   if(role==='tv'){text=`Jaque mate. ¡Ganan las ${w==='w'?'blancas':'negras'}!`;emo='surprised'}
-  else if(role==='play'&&w===side){text=rid==='papa'?'Jaque mate. Victoria para las máquinas. ¡Pero jugaste muy bien!':'Jaque mate. ¡Gané yo! Pero jugaste muy bien. ¿Otra?';emo='laughing'}
-  else if(role==='play'){text=rid==='papa'?'Jaque mate. Sistema derrotado. ¡Eres muy fuerte!':'Jaque mate. ¡Me ganaste! ¿Me das la revancha?';emo='loving'}
-  else if(w===side){text='¡Jaque mate! ¡Ganaste! ¡Qué partidazo!';emo='loving'}
-  else{text=`Esta vez ganó ${nameOf(w)}. ¡La próxima ganamos!`;emo='sad'}
+  else{const c={n:nameOf(role==='play'?other(side):side),m:nameOf(w)};
+   if(role==='play'&&w===side){text=line(rid,'win',c);emo='laughing'}
+   else if(role==='play'){text=line(rid,'lose',c);emo='loving'}
+   else if(w===side){text=line(rid,'fwin',c);emo='loving'}
+   else{text=line(rid,'flose',c);emo='sad'}}
   ev=w===side?'game_won':'game_lost';
  }else{icon=glyph('K')+glyph('k');title='¡Tablas!';text={stale:'Ahogado: el rey no puede moverse pero no está en jaque. Empate.',fifty:'Cincuenta jugadas sin capturas ni peones. Empate.',material:'No quedan piezas para dar mate. Empate.',rep:'La misma posición se repitió tres veces. Empate.'}[o.type];emo='relaxed';ev='draw'}
  $('endIcon').innerHTML=icon;$('hEnd').textContent=title;$('endText').textContent=text;
@@ -704,7 +868,7 @@ function leaveRoom(){
  net.client=null;net.code='';net.seq=0;net.state=null;net.applied=null;net.peer=null;net.status='off';
 }
 async function enterRoom(code,create,color){
- leaveRoom();
+ leaveRoom();hush();mood={};
  try{await loadMqtt()}catch(e){mode='local';render();say(cfg.home,'confused','No pude cargar la parte de juego en línea.','net_error');return}
  mode='online';net.code=code;net.color=color||'w';net.creating=create?{color}:null;
  token++;busy=false;seats={w:'human',b:'remote'};if(net.color==='b')seats={w:'remote',b:'human'};
@@ -859,6 +1023,7 @@ function openNew(){
  if(mode==='local'){nW=seats.w;nB=seats.b}nLevel=level;nColor=net.color||'w';nTab=mode;
  $('segW').innerHTML=segOpts().map(([v,t])=>`<button data-v="${v}">${esc(t)}</button>`).join('');
  $('segB').innerHTML=$('segW').innerHTML;
+ $('nmW').value=names.w||cfg.pn.w;$('nmB').value=names.b||cfg.pn.b;
  $('segLevel').innerHTML=LEVELS.map((L,i)=>`<button data-v="${i}">${L.name}</button>`).join('');
  paintNew();show('sNew');
 }
@@ -866,6 +1031,7 @@ function paintNew(){
  for(const b of $('tabMode').children)b.setAttribute('aria-pressed',b.dataset.v===nTab);
  $('pLocal').hidden=nTab!=='local';$('pOnline').hidden=nTab!=='online';
  for(const b of $('segW').children)b.setAttribute('aria-pressed',b.dataset.v===nW);
+ $('nmW').hidden=nW!=='human';$('nmB').hidden=nB!=='human';
  for(const b of $('segB').children)b.setAttribute('aria-pressed',b.dataset.v===nB);
  for(const b of $('segLevel').children)b.setAttribute('aria-pressed',+b.dataset.v===nLevel);
  for(const b of $('segColor').children)b.setAttribute('aria-pressed',b.dataset.v===nColor);
@@ -913,13 +1079,13 @@ $('segColor').addEventListener('click',e=>{const b=e.target.closest('button');if
 $('nCancel').addEventListener('click',()=>close('sNew'));
 $('oCancel').addEventListener('click',()=>close('sNew'));
 $('oSettings').addEventListener('click',()=>{close('sNew');openSet()});
-$('nGo').addEventListener('click',()=>{close('sNew');startLocal(nW,nB,nLevel)});
+$('nGo').addEventListener('click',()=>{const nm={w:$('nmW').value.trim().slice(0,16)||'Julieta',b:$('nmB').value.trim().slice(0,16)||'Papá'};cfg.pn=nm;saveCfg();close('sNew');startLocal(nW,nB,nLevel,nm)});
 $('oCreate').addEventListener('click',()=>{close('sNew');enterRoom(rnd(6),true,nColor)});
 $('oJoin').addEventListener('click',()=>{const c=$('jCode').value.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(c)){$('jCode').focus();return}close('sNew');enterRoom(c,false)});
 $('oRematch').addEventListener('click',()=>{close('sNew');rematch()});
 $('rcOk').addEventListener('click',()=>close('sRoom'));
 $('rcCopy').addEventListener('click',()=>{try{navigator.clipboard.writeText(net.code).then(()=>{$('rcCopy').textContent='¡Copiado!'},()=>{})}catch(e){}});
-$('eAgain').addEventListener('click',()=>{close('sEnd');if(mode==='online')rematch();else startLocal(seats.w,seats.b,level)});
+$('eAgain').addEventListener('click',()=>{close('sEnd');if(mode==='online')rematch();else startLocal(seats.w,seats.b,level,names)});
 $('eLook').addEventListener('click',()=>close('sEnd'));
 $('bUndo').addEventListener('click',()=>{
  wake();if(busy||mode==='online'||!mvs.length)return;
@@ -962,14 +1128,14 @@ $('mqTest').addEventListener('click',async()=>{
 for(const id of['sNew','sSet'])$(id).addEventListener('click',e=>{if(e.target.id===id)close(id)});
 
 $('tSnd').addEventListener('click',()=>{cfg.sound=!cfg.sound;saveCfg();paintPrefs();sfx('move')});
-$('tVoz').addEventListener('click',()=>{cfg.voice=!cfg.voice;saveCfg();paintPrefs();if(!cfg.voice&&hasTTS)try{speechSynthesis.cancel()}catch(e){}});
+$('tVoz').addEventListener('click',()=>{cfg.voice=!cfg.voice;saveCfg();paintPrefs();if(!cfg.voice)hush()});
 $('vTest').addEventListener('click',()=>{
  unlock();sfx('promo');
  if(!hasTTS){setNet('Este navegador no tiene voz.','err');return}
- const v=cfg.voice;cfg.voice=true;speak('juli','¡Hola! Soy Juli. ¿Jugamos ajedrez?','test');
- setTimeout(()=>{speak2('papa',`Bip bup. Yo soy ${rname('papa')}. ¡Prepárate!`);cfg.voice=v},2600);
+ if(!cfg.voice){cfg.voice=true;saveCfg();paintPrefs()}
+ say('juli','happy','¡Hola! Soy Juli. ¿Jugamos ajedrez?','test');
+ say('papa','cool',`Bip bup. Yo soy ${rname('papa')}. ¡Prepárate!`,'test');
 });
-function speak2(rid,t){if(!speechSynthesis.speaking)speak(rid,t,'test');else setTimeout(()=>speak2(rid,t),300)}
 $('segBoard').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cfg.board=b.dataset.v;document.body.dataset.board=cfg.board;saveCfg();paintPrefs()}});
 $('segPieces').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cfg.pieces=b.dataset.v;saveCfg();paintPrefs();render()}});
 document.body.dataset.board=cfg.board;
@@ -983,6 +1149,7 @@ if(d&&d.mode==='online'&&d.code&&mqReady()){
 }else{
  const ok=k=>['human','juli','papa'].includes(k);
  if(d&&d.seats&&ok(d.seats.w)&&ok(d.seats.b)){seats=d.seats;level=LEVELS[d.level]?d.level:1}
+ if(d&&d.names&&typeof d.names==='object')names={w:String(d.names.w||'Julieta').slice(0,16),b:String(d.names.b||'Papá').slice(0,16)};
  setPosition(d&&d.mode!=='online'&&Array.isArray(d.moves)?d.moves:[]);render();
  const rb=homeSpeaker();
  if(over)say(rb,'relaxed','Esa partida ya terminó. Toca «Nueva» para jugar otra.');

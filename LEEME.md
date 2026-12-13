@@ -17,6 +17,12 @@ App web de ajedrez para que Julieta juegue contra Juli desde el iPhone. Todo est
 - **Voz del iPhone** (Web Speech API, sin servidor): los robots dicen sus comentarios en voz alta. Se usa la voz en español que haya, en este orden: es-CL, es-MX, es-US, es-419, es-ES. Juli habla más agudo y el Robot de papá más grave, cada uno con sus propias frases (las del robot de papá son más «robóticas»: «¡Error 404: reina no encontrada!»). Se apaga en Ajustes, y hay un botón «Probar voces». En iOS el audio empieza después del primer toque, y el interruptor de silencio del costado puede callarlo.
 - **Tablero**: colores Juli, Madera o Noche, y piezas Dibujadas (SVG propias dentro de la página) o Clásicas (Unicode).
 
+## Versión 4 (13-dic-2026)
+- **Más calma:** los mensajes van en cola. Cada cara y cada texto se quedan al menos 2,6 s (más si el texto es largo) y la voz nunca se corta a mitad de frase. Antes de pensar su jugada, el robot espera a terminar de hablar.
+- **Nombres:** en *Nueva*, cada jugador que es Persona tiene su nombre (por defecto Julieta y Papá), y los robots lo usan en sus frases. En línea se usa «Mi nombre» de Ajustes.
+- **Si alguien se demora:** a los ~5 s de silencio, el robot rival lo molesta («¡Julieta, te estás demorandooo! ¿Qué pasa, tienes miedo?») hasta 4 veces, cada vez más espaciado. Si no hay un robot rival, el robot de la casa da ánimo; en línea comenta que el otro se demora.
+- **Muchas frases nuevas** de cada robot, sin repetirse hasta agotar la lista: al empezar, en la revancha, cuando va ganando (+5), cuando va perdiendo, cuando hay remontada, cuando tiene mate en 1 («creo que encontré algo muy bueno…»), cuando siente peligro, y al ganar o perder.
+
 ## Juego en línea: lo que tienes que crear
 El enlace de Claude no deja que la página se conecte a otros servidores, así que el juego en línea solo funciona en la app instalada (pasos de abajo).
 
