@@ -449,7 +449,7 @@ const net={client:null,code:'',color:'w',seq:0,state:null,peer:null,status:'off'
 let C='#22d3ee';
 const EYE={
  round:(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="10" ry="13" fill="${C}"/>`,
- arc:(x,y)=>`<path d="M${x-11} ${y+4}Q${x} ${y-12} ${x+11} ${y+4}" stroke="${C}" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+ arc:(x,y)=>`<path d="M${x-11} ${y+4}Q${x} ${y-12} ${x+11} ${y+4}" stroke="${C}" stroke-width="6" fill="none" stroke-linecap="round"/>`,
  big:(x,y)=>`<circle cx="${x}" cy="${y}" r="15" fill="${C}"/><circle cx="${x+5}" cy="${y-5}" r="4.5" fill="#fff"/>`,
  tiny:(x,y)=>`<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="${C}" stroke-width="4"/><circle cx="${x}" cy="${y}" r="4" fill="${C}"/>`,
  heart:(x,y)=>`<path d="M${x} ${y+11}C${x-18} ${y-1} ${x-10} ${y-15} ${x} ${y-6}C${x+10} ${y-15} ${x+18} ${y-1} ${x} ${y+11}Z" fill="#ff6b9a"/>`,
@@ -461,7 +461,7 @@ const EYE={
  sadR:(x,y)=>`<ellipse cx="${x}" cy="${y+3}" rx="9" ry="10" fill="${C}"/><path d="M${x-9} ${y-19}L${x+12} ${y-12}" stroke="${C}" stroke-width="4" stroke-linecap="round"/>`
 };
 const MOUTH={
- smile:()=>`<path d="M86 120Q100 133 114 120" stroke="${C}" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+ smile:()=>`<path d="M89 121Q100 131 111 121" stroke="${C}" stroke-width="5" fill="none" stroke-linecap="round"/>`,
  grin:()=>`<path d="M82 117Q100 142 118 117Z" fill="${C}" stroke="${C}" stroke-width="3" stroke-linejoin="round"/>`,
  frown:()=>`<path d="M87 130Q100 118 113 130" stroke="${C}" stroke-width="5" fill="none" stroke-linecap="round"/>`,
  o:()=>`<circle cx="100" cy="125" r="5.5" fill="none" stroke="${C}" stroke-width="4"/>`,
@@ -472,7 +472,7 @@ const MOUTH={
  cat:()=>`<path d="M86 121q7 8 14 0q7 8 14 0" stroke="${C}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`
 };
 const EXTRA={
- blush:()=>`<ellipse cx="58" cy="118" rx="9" ry="5" fill="#ff8fb1" opacity=".75"/><ellipse cx="142" cy="118" rx="9" ry="5" fill="#ff8fb1" opacity=".75"/>`,
+ blush:()=>(()=>{const m=(x,y)=>[-6,0,6].map(d=>`<path d="M${x+d-2} ${y+4}L${x+d+2} ${y-4}"/>`).join('');return `<g stroke="#ffb3d1" stroke-width="2.6" stroke-linecap="round">${m(58,116)}${m(142,116)}</g>`})(),
  tear:()=>`<path d="M70 108q-5 9 0 13q5-4 0-13Z" fill="#7dd3fc"/>`,
  dots:()=>`<g class="dots" fill="${C}"><circle cx="150" cy="20" r="5"/><circle cx="166" cy="12" r="6"/><circle cx="184" cy="4" r="7"/></g>`,
  zzz:()=>`<text x="150" y="26" fill="${C}" font-size="22" font-weight="800" font-family="sans-serif">z<tspan font-size="16" dy="-10">z</tspan></text>`,
@@ -480,21 +480,26 @@ const EXTRA={
  bang:()=>`<text x="160" y="30" fill="#ffd84d" font-size="32" font-weight="800" font-family="sans-serif">!</text>`
 };
 const FACES={
- neutral:['round','round','smile'],happy:['arc','arc','smile'],laughing:['arc','arc','grin'],funny:['arc','round','grin'],
+ neutral:['round','round','smile'],happy:['arc','arc','smile','blush'],laughing:['arc','arc','grin','blush'],funny:['arc','round','grin'],
  sad:['sadL','sadR','frown'],crying:['sadL','sadR','frown','tear'],angry:['sadR','sadL','flat'],
  surprised:['big','big','o','bang'],shocked:['tiny','tiny','O','bang'],thinking:['look','look','flat','dots'],
  winking:['round','arc','smirk'],cool:['half','half','smirk'],confident:['half','half','smile'],
  loving:['heart','heart','smile','blush'],kissy:['arc','arc','o','blush'],embarrassed:['arc','arc','wavy','blush'],
  relaxed:['line','line','smile'],sleepy:['line','line','flat','zzz'],confused:['round','small','wavy','q'],
- silly:['big','small','cat'],delicious:['arc','arc','cat']};
+ silly:['big','small','cat'],delicious:['arc','arc','cat','blush']};
 function drawFace(emo,rid){
  C=ROBOT[rid].accent;const f=FACES[emo]||FACES.neutral;
  $('face').innerHTML=`<svg viewBox="0 0 200 175" role="img" aria-label="Cara de ${esc(rname(rid))}: ${emo}">
-  <circle cx="44" cy="42" r="27" fill="#fff" stroke="#0b0f12" stroke-width="4"/><circle cx="44" cy="42" r="13" fill="${C}"/>
-  <circle cx="156" cy="42" r="27" fill="#fff" stroke="#0b0f12" stroke-width="4"/><circle cx="156" cy="42" r="13" fill="${C}"/>
-  <rect x="14" y="30" width="172" height="138" rx="62" fill="#fff" stroke="#0b0f12" stroke-width="4"/>
-  <rect x="36" y="56" width="128" height="90" rx="34" fill="#0b0f12"/>
-  <g id="eyes">${EYE[f[0]](74,94)}${EYE[f[1]](126,94)}</g>${MOUTH[f[2]]()}${f[3]?EXTRA[f[3]]():''}
+  <circle cx="46" cy="34" r="24" fill="#fff" stroke="#0b0f12" stroke-width="4"/><circle cx="46" cy="34" r="13" fill="#1f262c"/>
+  <circle cx="154" cy="34" r="24" fill="#fff" stroke="#0b0f12" stroke-width="4"/><circle cx="154" cy="34" r="13" fill="#1f262c"/>
+  <ellipse cx="20" cy="96" rx="10" ry="21" fill="#fff" stroke="#0b0f12" stroke-width="4"/><ellipse cx="18" cy="96" rx="4.5" ry="13" fill="#1f262c" stroke="${C}" stroke-width="2.5"/>
+  <ellipse cx="180" cy="96" rx="10" ry="21" fill="#fff" stroke="#0b0f12" stroke-width="4"/><ellipse cx="182" cy="96" rx="4.5" ry="13" fill="#1f262c" stroke="${C}" stroke-width="2.5"/>
+  <ellipse cx="100" cy="94" rx="80" ry="67" fill="#fff" stroke="#0b0f12" stroke-width="4"/>
+  <path d="M100 28V40" stroke="#d5dde0" stroke-width="2"/>
+  <circle cx="100" cy="97" r="58" fill="#eef2f4" stroke="#cfd8db" stroke-width="2"/>
+  <circle cx="100" cy="97" r="52" fill="#0b0f12"/>
+  <path d="M62 72A46 46 0 0 1 88 52" stroke="${C}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/>
+  <g id="eyes">${EYE[f[0]](74,94)}${EYE[f[1]](126,94)}</g>${MOUTH[f[2]]()}${(f[3]||'').split(' ').filter(Boolean).map(k=>EXTRA[k]()).join('')}
  </svg>`;
  $('who').textContent=rname(rid);
 }
@@ -1242,5 +1247,6 @@ if(d&&d.mode==='online'&&d.code&&mqReady()){
 resetIdle();
 }
 </script>
+<footer style="text-align:center;font-size:14px;opacity:.85;padding:18px 12px 28px">Más de Juli: <b>Ajedrez con Juli</b> · <a href="https://julcesfpv.github.io/ajedrez-juli-/panel/" style="color:#22d3ee">Panel de Juli</a> · <a href="https://julcesfpv.github.io/ajedrez-juli-/ojos/" style="color:#22d3ee">Ojos de Juli</a></footer>
 </body>
 </html>

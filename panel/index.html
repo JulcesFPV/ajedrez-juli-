@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Panel de Juli</title>
+<meta name="claude:search" content="Panel para crear animaciones de un robot osito de escritorio, ver cómo están los robots y configurar su vida: modos mascota y estudio, horarios, pomodoro, recordatorios, mensajes y memoria. Tiene una línea de tiempo por pasos para mover cabeza, brazos y vibración, una vista previa animada del robot con su cara de pantalla, y exporta las recetas como código C++ o JSON. Una segunda vista muestra el estado de cada robot: conexión, emoción, gesto y eventos de sensores, con un modo demo. Estilo negro y cian.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0c1114">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c1114;--panel:#161e23;--panel2:#1d272d;--line:#2a3840;--ink:#f3f8f9;--soft:#9fb4bc;--cyan:#22d3ee;--cyan-d:#0e7490;--yellow:#ffd84d;--red:#ff5a5f;--green:#4ade80;--pink:#ff8fb1}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);overflow-x:clip}
+body{font:500 16px/1.45 "Baloo 2",ui-rounded,system-ui,-apple-system,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.app{max-width:1240px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 28px) calc(env(safe-area-inset-left) + 16px);display:grid;gap:14px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+h1{margin:0;font-size:34px;line-height:1.05;font-weight:800}
+h2{margin:0 0 8px;font-size:21px;line-height:1.15;font-weight:800}
+h3{margin:0;font-size:17px;font-weight:800}
+.tabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px}
+.tabs a{color:var(--soft);text-decoration:none;padding:8px 18px;border-radius:999px;font-weight:700;min-height:44px;display:flex;align-items:center}
+.tabs a[aria-current=page]{background:var(--cyan);color:#062028}
+.view[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:14px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:8px 14px;min-height:44px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--cyan-d)}
+.btn.main{background:var(--cyan);border-color:var(--cyan);color:#062028}
+.btn.warn{color:var(--red)}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.soft{color:var(--soft)}
+.small{font-size:14px}
+input[type=text],input[type=password],input[type=number],select,textarea{background:#0f161a;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:16px;min-height:44px}
+textarea{width:100%;min-height:140px;font:14px/1.4 ui-monospace,Menlo,monospace}
+label{display:block}
+/* ---------- Editor ---------- */
+.ed{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:860px){.ed{grid-template-columns:minmax(0,1fr)}}
+.stage{background:radial-gradient(circle at 50% 38%,#173039 0,#0f1a1f 62%);border-radius:18px;display:grid;place-items:center;position:relative;padding:6px 0 0}
+.stage svg{width:min(100%,330px);height:auto;display:block}
+.stage .tag{position:absolute;left:12px;top:10px;font-size:14px;color:var(--soft)}
+.stage .tag b{color:var(--cyan)}
+.stage .vibra{position:absolute;right:12px;top:10px;font-size:14px;font-weight:800;color:var(--yellow);opacity:0;transition:opacity .1s}
+.stage .vibra.on{opacity:1}
+.vib{animation:jit .07s linear infinite}
+@keyframes jit{0%{transform:translate(1.5px,0)}50%{transform:translate(-1.5px,.5px)}100%{transform:translate(1.5px,0)}}
+@media(prefers-reduced-motion:reduce){.vib{animation:none}}
+.readout{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px;font-size:14px;text-align:center}
+.readout div{background:var(--panel2);border-radius:12px;padding:4px}
+.readout b{display:block;font-size:19px;color:var(--cyan)}
+.transport{margin-top:10px}
+.tl{position:relative;display:flex;gap:3px;margin-top:10px;height:58px;overflow-x:auto;padding-bottom:4px}
+.tl button{flex:var(--g) 0 0;min-width:30px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:13px;line-height:1.1;padding:2px;display:grid;place-items:center;color:var(--soft)}
+.tl button.sel{border-color:var(--cyan);background:#0f3a44;color:var(--ink)}
+.tl button.v{box-shadow:inset 0 -4px 0 var(--yellow)}
+.tl button.back{border-style:dashed;cursor:default;background:transparent}
+.ph{position:absolute;top:0;bottom:4px;width:3px;background:var(--yellow);border-radius:2px;pointer-events:none;left:0}
+.meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.meta span{font-size:14px;color:var(--soft)}
+.meta input,.meta select{width:100%}
+.warn-t{color:var(--yellow);font-size:14px;min-height:20px}
+.servo{display:grid;grid-template-columns:7.2em minmax(0,1fr) 3.6em auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.servo input[type=range]{width:100%;accent-color:var(--cyan);height:32px}
+.servo output{font-weight:800;text-align:right;color:var(--cyan)}
+.servo.held output{color:var(--soft)}
+.servo .nm{line-height:1.1}
+@media(max-width:600px){.servo{grid-template-columns:minmax(0,1fr) 3.6em auto}.servo input[type=range]{grid-column:1/-1;grid-row:2;height:36px}}
+.servo .nm small{display:block;color:var(--soft);font-size:13px}
+.hold{font-size:13px;display:flex;align-items:center;gap:4px;color:var(--soft);min-height:44px}
+.hold input{width:20px;height:20px;accent-color:var(--cyan)}
+.stepbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 12px;font-size:14px;font-weight:800;background:var(--panel2);border:1px solid var(--line)}
+.opts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}
+.opts input,.opts select{width:100%}
+.lib{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:860px){.lib{grid-template-columns:minmax(0,1fr)}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:4px 12px;min-height:38px;font-weight:700;font-size:15px}
+.chips button.mine{border-color:var(--cyan-d)}
+.chips button.on{background:var(--cyan);color:#062028;border-color:var(--cyan)}
+.xtabs{display:flex;gap:6px;margin-bottom:8px}
+.xtabs button{border:0;background:none;color:var(--soft);font-weight:800;padding:6px 10px;border-radius:10px;min-height:40px}
+.xtabs button.on{background:var(--panel2);color:var(--ink)}
+pre{margin:0;background:#0a1013;border:1px solid var(--line);border-radius:14px;padding:12px;overflow:auto;max-height:340px;font:13.5px/1.45 ui-monospace,Menlo,monospace;color:#cfe9ef;white-space:pre}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);background:var(--cyan);color:#062028;font-weight:800;padding:8px 18px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+/* ---------- Robots ---------- */
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;border-radius:999px;padding:6px 16px;min-height:40px;font-weight:800;color:var(--soft)}
+.seg button.on{background:var(--cyan);color:#062028}
+.robots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px}
+.rb{display:grid;gap:10px}
+.rb-top{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px;align-items:center}
+.rb-top .stage{padding:2px 0 0;border-radius:16px}
+.rb-name{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
+.st{font-weight:800;font-size:14px;border-radius:999px;padding:2px 10px}
+.st.ok{background:#12391f;color:var(--green)}
+.st.off{background:#3a1416;color:var(--red)}
+.st.demo{background:#3b3412;color:var(--yellow)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:15px;margin-top:4px}
+.kv dt{color:var(--soft)}
+.kv dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.bars{display:grid;gap:4px}
+.bars div{display:grid;grid-template-columns:5.4em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px}
+.bars i{display:block;height:10px;border-radius:6px;background:var(--panel2);position:relative;overflow:hidden}
+.bars i b{position:absolute;top:0;bottom:0;background:var(--cyan);border-radius:6px}
+.bars span:last-child{text-align:right;font-weight:800}
+.log{list-style:none;margin:0;padding:0;font-size:14px;display:grid;gap:3px;max-height:190px;overflow:auto}
+.log li{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:8px;padding:3px 8px;background:var(--panel2);border-radius:8px}
+.log time{color:var(--soft)}
+.log .ev{color:var(--yellow)}
+.log .em{color:var(--pink)}
+.log .ge{color:var(--cyan)}
+.log .er{color:var(--red)}
+.cfg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.cfg input{width:100%}
+details{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:12px 16px}
+summary{cursor:pointer;font-weight:800;font-size:18px;min-height:32px}
+details p,details li{max-width:78ch}
+details code{background:#0a1013;border-radius:6px;padding:1px 5px;font-size:14px}
+.note{font-size:14px;color:var(--soft);border-left:3px solid var(--cyan-d);padding-left:10px}
+/* ---------- Vida de Juli ---------- */
+.vida{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:860px){.vida{grid-template-columns:minmax(0,1fr)}}
+.vida .card{display:grid;gap:10px}
+.vida .full{grid-column:1/-1}
+.hoy{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+.modo-big{font-size:28px;font-weight:800;line-height:1}
+.modo-big.mascota{color:var(--yellow)}.modo-big.estudio{color:var(--cyan)}
+.day{position:relative;height:46px;border-radius:12px;overflow:hidden;background:var(--panel2);display:flex}
+.day i{display:block;height:100%}
+.day .z{background:#1b2350}.day .d{background:#2f4a20}.day .e{background:#0f4a57}
+.day .tick{position:absolute;top:0;width:3px;height:14px;background:var(--pink);border-radius:2px}
+.day .now{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+.hours{display:flex;justify-content:space-between;font-size:12px;color:var(--soft)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:14px;color:var(--soft)}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
+.grid2 label span{font-size:14px;color:var(--soft)}
+.grid2 input{width:100%}
+input[type=time],input[type=date]{background:#0f161a;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:16px;min-height:44px;color-scheme:dark}
+.rec{border:1px solid var(--line);border-radius:16px;padding:10px;display:grid;gap:8px;background:var(--panel2)}
+.rec.off{opacity:.55}
+.rec .top{display:flex;gap:8px;align-items:center}
+.rec .top input[type=text]{flex:1}
+.dias{display:flex;gap:4px;flex-wrap:wrap}
+.dias label{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);font-weight:800;cursor:pointer;color:var(--soft)}
+.dias input{position:absolute;opacity:0;pointer-events:none}
+.dias label:has(input:checked){background:var(--cyan);color:#062028;border-color:var(--cyan)}
+.dias label:has(input:focus-visible){outline:3px solid var(--yellow)}
+.mem{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.mem li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--panel2);border-radius:12px;padding:6px 6px 6px 12px}
+.mem small{display:block;color:var(--soft)}
+.meter{display:grid;grid-template-columns:5.5em minmax(0,1fr) 2.5em;gap:8px;align-items:center;font-size:15px}
+.meter i{display:block;height:12px;border-radius:6px;background:var(--panel2);overflow:hidden}
+.meter b{display:block;height:100%;border-radius:6px}
+.count{font-size:13px;color:var(--soft);text-align:right}
+</style>
+</head>
+<body>
+<div class="app">
+ <header>
+  <h1>Panel de Juli</h1>
+  <nav class="tabs" aria-label="Vistas">
+   <a href="#animar" id="tA">Crear animación</a>
+   <a href="#robots" id="tR">Mis robots</a>
+   <a href="#vida" id="tV">Vida de Juli</a>
+  </nav>
+ </header>
+
+ <!-- ================= EDITOR ================= -->
+ <section class="view" id="vAnimar">
+  <div class="ed">
+   <div class="card">
+    <div class="stage" id="stage">
+     <span class="tag" id="phase"><b>Reposo</b></span>
+     <span class="vibra" id="vibTag">● vibra</span>
+     <div id="bigRobot"></div>
+    </div>
+    <div class="readout" id="readout"></div>
+    <div class="row transport">
+     <button class="btn main" id="bPlay"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg><span>Reproducir</span></button>
+     <button class="btn" id="bLoop" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>Repetir</button>
+     <label class="row small soft">Velocidad
+      <select id="speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+     </label>
+     <button class="btn" id="bSend" title="Mandar esta animación al robot elegido en Mis robots"><svg viewBox="0 0 24 24"><path d="M4 12h12M12 6l6 6-6 6"/></svg>Probar en el robot</button>
+    </div>
+    <div class="tl" id="tl" aria-label="Línea de tiempo"></div>
+    <div class="soft small" id="tlInfo"></div>
+   </div>
+
+   <div class="card">
+    <div class="meta">
+     <label><span>Nombre del gesto</span><input type="text" id="gName" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20"></label>
+     <label><span>Cara (emoción de la cabeza)</span><select id="gEmo"></select></label>
+    </div>
+    <div class="warn-t" id="gWarn"></div>
+    <div class="stepbar">
+     <span class="pill" id="stepPill">Paso 1 de 1</span>
+     <div class="row">
+      <button class="btn" id="bLeft" aria-label="Mover paso a la izquierda"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="btn" id="bRight" aria-label="Mover paso a la derecha"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="btn" id="bDup"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/></svg>Duplicar</button>
+      <button class="btn warn" id="bDel" aria-label="Borrar paso"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+     </div>
+    </div>
+    <div id="servos"></div>
+    <div class="opts">
+     <label><span class="soft small">Tiempo para llegar (ms)</span><input type="number" id="sMs" min="20" max="65535" step="10" inputmode="numeric"></label>
+     <label><span class="soft small">Cara en este paso (solo vista previa y JSON)</span><select id="sCara"></select></label>
+     <label class="hold" style="font-size:16px;color:var(--ink);justify-content:flex-start"><input type="checkbox" id="sVib"> Vibrar en este paso</label>
+     <button class="btn main" id="bAdd"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Agregar paso</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+     <button class="btn" id="bUndo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Deshacer</button>
+     <button class="btn" id="bRedo"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>Rehacer</button>
+     <button class="btn main" id="bSave"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>Guardar en mis animaciones</button>
+    </div>
+   </div>
+  </div>
+
+  <div class="lib" style="margin-top:14px">
+   <div class="card">
+    <h2>Animaciones</h2>
+    <div class="row" style="margin-bottom:10px">
+     <button class="btn" id="bNew"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nueva</button>
+     <button class="btn warn" id="bRemove">Borrar de mis animaciones</button>
+    </div>
+    <h3>Mías</h3>
+    <div class="chips" id="libMine" style="margin:6px 0 12px"></div>
+    <h3>Del firmware del cuerpo <span class="soft small">(se abren como copia para modificar)</span></h3>
+    <div class="chips" id="libFw" style="margin-top:6px"></div>
+   </div>
+   <div class="card">
+    <div class="xtabs" role="tablist">
+     <button class="on" data-x="cpp">Código C++</button>
+     <button data-x="json">JSON</button>
+     <button data-x="imp">Importar</button>
+    </div>
+    <div id="xOut">
+     <pre id="code"></pre>
+     <div class="row" style="margin-top:8px"><button class="btn main" id="bCopy">Copiar</button><span class="soft small" id="xHint"></span></div>
+    </div>
+    <div id="xImp" hidden>
+     <textarea id="impTxt" placeholder='Pega aquí el JSON de una animación (o una lista de ellas)'></textarea>
+     <div class="row" style="margin-top:8px"><button class="btn main" id="bImp">Importar</button><span class="soft small" id="impMsg"></span></div>
+    </div>
+   </div>
+  </div>
+ </section>
+
+ <!-- ================= ROBOTS ================= -->
+ <section class="view" id="vRobots" hidden>
+  <div class="bar card">
+   <div>
+    <h2 style="margin:0">¿Cómo están los robots?</h2>
+    <div class="soft small" id="modeInfo"></div>
+   </div>
+   <div class="seg" role="group" aria-label="Modo">
+    <button id="mDemo">Demo</button>
+    <button id="mReal">Conectado</button>
+   </div>
+  </div>
+  <div class="card" id="mqCard" hidden style="margin-top:14px">
+   <h3>Servidor MQTT (el mismo del ajedrez)</h3>
+   <p class="soft small" style="margin:4px 0 10px">Pega la dirección de tu deployment de EMQX Serverless y el usuario que creaste en Access Control → Authentication. El panel completa <code>wss://…:8084/mqtt</code>. Se guarda solo en este dispositivo.</p>
+   <div class="cfg" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))">
+    <label><span class="soft small">Servidor</span><input type="text" id="mqUrl" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxxxxxx.ala.us-east-1.emqxsl.com"></label>
+    <label><span class="soft small">Usuario</span><input type="text" id="mqUser" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label><span class="soft small">Contraseña</span><input type="password" id="mqPass" autocomplete="off"></label>
+   </div>
+   <div class="row" style="margin-top:10px"><button class="btn main" id="mqGo">Conectar</button><span class="small" id="mqNet"></span></div>
+  </div>
+  <div class="robots" id="robots" style="margin-top:14px"></div>
+
+  <details style="margin-top:14px">
+   <summary>Lo que tiene que hacer cada robot para aparecer aquí</summary>
+   <p>Igual que el ajedrez en línea: todo pasa por tu servidor MQTT privado (EMQX Serverless, con usuario y contraseña, solo <code>wss://</code> en el puerto 8084). Así el panel ve los dos robots aunque estén en casas distintas. La <b>cabeza</b> (Waveshare con Xiaozhi) se conecta a ese servidor y le pasa todo al cuerpo por la UART que ya existe. Nada de esto está hecho todavía en la cabeza.</p>
+   <p>Temas, con <code>&lt;robot&gt;</code> = <code>juli</code> o <code>papa</code> (los mismos nombres que usa el ajedrez):</p>
+   <ol>
+    <li><code>julirobot/v1/&lt;robot&gt;/online</code> · lo publica el robot, <b>retenido</b>, QoS 1: <code>{"on":true,"nombre":"Juli"}</code> al conectarse, y como última voluntad (LWT) <code>{"on":false}</code>.</li>
+    <li><code>julirobot/v1/&lt;robot&gt;/estado</code> · robot, <b>retenido</b>, QoS 0, cada 2 s y cuando cambia algo:
+<pre>{"hb":1234,"state":"EN_GESTO","gesture":"feliz","emotion":"happy",
+ "cuerpo":true,"servos":[0,10,90,90]}</pre>
+     <span class="small soft">La cabeza ya recibe del cuerpo el latido, el ACK, los eventos y la emoción: solo los resume aquí. <code>cuerpo</code> = false si el cuerpo lleva 2 s callado. <code>servos</code> es opcional (el cuerpo tendría que mandar sus ángulos en el latido, v2).</span></li>
+    <li><code>julirobot/v1/&lt;robot&gt;/evento</code> · robot, QoS 1, sin retener: <code>{"event":"TOUCH","where":"cabeza"}</code>, tal como llega del cuerpo.</li>
+    <li><code>julirobot/v1/&lt;robot&gt;/orden</code> · el panel la publica y el robot la escucha, QoS 1, sin retener: <code>{"cmd":"gesture","action":"saludo"}</code> o <code>{"cmd":"emotion","name":"happy"}</code>. La cabeza la reenvía tal cual al cuerpo, que ya la entiende.</li>
+    <li><b>Animación nueva sin regrabar</b> (pendiente, v2 del protocolo), en el mismo tema <code>orden</code>:
+<pre>{"cmd":"anim","name":"mi_gesto","emotion":"happy",
+ "pasos":[[0,10,90,null,400,0],[15,5,15,110,250,1]]}</pre>
+     Cada paso es <code>[yaw, pitch, brazoIzq, brazoDer, ms, vib]</code>; <code>null</code> = mantener (la <code>M</code> del firmware). Como la UART corta en 120 caracteres, la cabeza la manda al cuerpo en líneas: <code>{"anim":"mi_gesto","emotion":"happy","n":2}</code>, luego una línea <code>{"p":[...]}</code> por paso, y <code>{"go":1}</code>. El cuerpo la guarda en RAM y la ejecuta. Mientras tanto, lo seguro es copiar el código C++ y compilar.</li>
+   </ol>
+   <p class="note">Dentro de Claude el navegador bloquea las conexiones a otros servidores, así que «Conectado» solo funciona con el panel hospedado aparte (por ejemplo en el mismo GitHub Pages del ajedrez, subiendo la carpeta <code>panel-robots</code> con su <code>vendor/</code>). Si está en el mismo sitio que el ajedrez, el panel toma solo los datos del servidor que pusiste allí.</p>
+  </details>
+ </section>
+ <!-- ================= VIDA DE JULI (doc A14) ================= -->
+ <section class="view" id="vVida" hidden>
+  <div class="bar card">
+   <div>
+    <h2 style="margin:0">Vida de Juli</h2>
+    <div class="soft small">Modos, horarios, pomodoro, recordatorios, mensajes y lo que Juli recuerda.</div>
+   </div>
+   <div class="seg" role="group" aria-label="Robot" id="vdRobot"></div>
+  </div>
+
+  <div class="vida" style="margin-top:14px">
+   <div class="card full">
+    <div class="hoy">
+     <div><div class="soft small">Hoy le toca</div><div class="modo-big" id="vdHoy">Mascota</div></div>
+     <div class="soft" id="vdHoyTxt"></div>
+    </div>
+    <div class="day" id="vdDay" aria-label="Así es el día de hoy"></div>
+    <div class="hours"><span>0</span><span>3</span><span>6</span><span>9</span><span>12</span><span>15</span><span>18</span><span>21</span><span>24</span></div>
+    <div class="legend"><span style="--c:#1b2350">Durmiendo</span><span style="--c:#2f4a20">Despierta</span><span style="--c:#0f4a57">Horario de estudio</span><span style="--c:var(--pink)">Recordatorio</span></div>
+   </div>
+
+   <div class="card">
+    <h3>Modo</h3>
+    <div class="seg" role="group" aria-label="Modo de Juli" style="justify-self:start">
+     <button data-modo="auto">Según calendario</button><button data-modo="mascota">Mascota</button><button data-modo="estudio">Estudio</button>
+    </div>
+    <p class="soft small" style="margin:0" id="vdModoNota"></p>
+    <div class="grid2">
+     <label><span>Empiezan las clases</span><input type="date" id="vdDesde"></label>
+     <label><span>Terminan las clases</span><input type="date" id="vdHasta"></label>
+    </div>
+    <p class="soft small" style="margin:0">En temporada de clases, de lunes a viernes es Estudio; sábado y domingo, Mascota. Solo cuentan el día y el mes: se repite cada año.</p>
+   </div>
+
+   <div class="card">
+    <h3>Cómo va Juli</h3>
+    <div class="meter"><span>Alegría</span><i><b id="vdAle" style="background:var(--yellow)"></b></i><span id="vdAleN">—</span></div>
+    <div class="meter"><span>Energía</span><i><b id="vdEne" style="background:var(--green)"></b></i><span id="vdEneN">—</span></div>
+    <dl class="kv"><dt>Ahora</dt><dd id="vdFase">—</dd><dt>Pomodoros hoy</dt><dd id="vdPomos">—</dd><dt>Mensajes por entregar</dt><dd id="vdPend">—</dd></dl>
+    <div class="row"><button class="btn" id="vdAnimo0">Reiniciar ánimo</button></div>
+   </div>
+
+   <div class="card">
+    <h3>Horarios</h3>
+    <div class="grid2">
+     <label><span>Mascota: despierta</span><input type="time" data-p="mascota.despierta"></label>
+     <label><span>Mascota: se duerme</span><input type="time" data-p="mascota.duerme"></label>
+     <label><span>Mascota: se aburre a los (min)</span><input type="number" min="1" max="60" data-p="mascota.aburre"></label>
+    </div>
+    <div class="grid2">
+     <label><span>Estudio: despierta</span><input type="time" data-p="estudio.despierta"></label>
+     <label><span>Estudio: se duerme</span><input type="time" data-p="estudio.duerme"></label>
+     <label><span>Estudio: se aburre a los (min)</span><input type="number" min="1" max="60" data-p="estudio.aburre"></label>
+     <label><span>Horario de estudio desde</span><input type="time" data-p="estudio.estudio_ini"></label>
+     <label><span>hasta</span><input type="time" data-p="estudio.estudio_fin"></label>
+    </div>
+    <p class="soft small" style="margin:0">La hora de dormir de Estudio se usa las noches de domingo a jueves. En el horario de estudio Juli no juega ni se aburre, y ofrece un pomodoro.</p>
+   </div>
+
+   <div class="card">
+    <h3>Pomodoro</h3>
+    <div class="grid2">
+     <label><span>Foco (min)</span><input type="number" min="5" max="60" id="vdFoco"></label>
+     <label><span>Pausa (min)</span><input type="number" min="1" max="30" id="vdPausa"></label>
+    </div>
+    <div class="row"><button class="btn main" id="vdPomoGo">Empezar ahora</button><button class="btn" id="vdPomoStop">Parar</button></div>
+    <p class="soft small" style="margin:0">Julieta también puede decirle «Juli, estudiemos 25 minutos». Juli la anima a la mitad y celebra al final.</p>
+   </div>
+
+   <div class="card full">
+    <div class="row" style="justify-content:space-between"><h3>Recordatorios</h3><span class="count" id="vdRecN"></span></div>
+    <div id="vdRecs" style="display:grid;gap:8px"></div>
+    <div class="row"><button class="btn" id="vdRecAdd">Agregar recordatorio</button></div>
+    <p class="soft small" style="margin:0">Nunca suenan de noche. Si toca en mitad de un pomodoro, Juli espera a la pausa.</p>
+   </div>
+
+   <div class="card">
+    <h3 id="vdMsgT">Mensaje para Juli</h3>
+    <textarea id="vdMsg" maxlength="200" style="min-height:90px;font:16px/1.4 inherit" placeholder="¡Hola hija! Que te vaya súper en el paseo."></textarea>
+    <div class="row" style="justify-content:space-between"><div class="row"><button class="btn main" id="vdMsgGo">Enviar mensaje</button><button class="btn" id="vdMiss">Te extraño</button></div><span class="count" id="vdMsgN">0/200</span></div>
+    <p class="soft small" style="margin:0">Juli baila, muestra un sobre y lo dice con sus palabras. Si está durmiendo o estudiando, espera al siguiente momento libre. «Te extraño» le pone un corazón en la pantalla y en el pecho.</p>
+   </div>
+
+   <div class="card">
+    <h3>Lo que Juli recuerda</h3>
+    <p class="soft small" style="margin:0">Las notas viven en la cabeza de Juli, no en internet. Solo gustos, planes y logros: Juli no anota datos personales ni cosas tristes.</p>
+    <div class="row"><button class="btn" id="vdMemVer">Ver notas</button><button class="btn warn" id="vdMemAll">Borrar todas</button></div>
+    <ul class="mem" id="vdMem"><li class="soft small" style="display:block">Toca «Ver notas» para pedírselas a Juli.</li></ul>
+   </div>
+
+   <div class="card full">
+    <div class="row" style="justify-content:space-between">
+     <div><h3>Guardar</h3><span class="soft small" id="vdSaveInfo">Los cambios se guardan en este dispositivo. «Enviar al robot» los deja en tu servidor para que el robot los lea aunque ahora esté apagado.</span></div>
+     <div class="row"><button class="btn" id="vdReset">Valores por defecto</button><button class="btn main" id="vdSend">Enviar al robot</button></div>
+    </div>
+   </div>
+  </div>
+ </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='juliPanel.v1';
+const M=null;
+
+/* ---------- Datos del firmware (gestos.cpp v2, 13-dic-2026) ---------- */
+const SERVOS=[
+ {k:'yaw',n:'Cabeza «no»',d:'yaw',min:-60,max:60},
+ {k:'pitch',n:'Cabeza «sí»',d:'pitch',min:-25,max:25},
+ {k:'izq',n:'Brazo izq.',d:'0 abajo',min:0,max:120},
+ {k:'der',n:'Brazo der.',d:'0 abajo',min:0,max:120}
+];
+const REPOSO=[0,0,15,15], VUELTA_MS=700;
+const EMOS=['neutral','happy','laughing','funny','sad','angry','crying','loving','embarrassed','surprised','shocked','thinking','winking','cool','relaxed','delicious','kissy','confident','sleepy','silly','confused'];
+const EMO_ES={neutral:'neutral',happy:'feliz',laughing:'riendo',funny:'divertida',sad:'triste',angry:'enojada',crying:'llorando',loving:'cariñosa',embarrassed:'tímida',surprised:'sorprendida',shocked:'asustada',thinking:'pensando',winking:'guiño',cool:'cool',relaxed:'relajada',delicious:'rico',kissy:'besito',confident:'segura',sleepy:'con sueño',silly:'tontita',confused:'confundida'};
+const RAW=[
+['reposo','neutral',[[0,0,15,15,700,0]]],
+['feliz','happy',[[0,10,90,90,400,0],[0,15,110,110,200,0],[0,10,80,80,200,0],[0,15,110,110,200,0],[0,10,80,80,200,0],[0,10,90,90,300,0]]],
+['triste','sad',[[0,-20,5,5,1200,0],[10,-25,5,5,900,0],[-10,-25,5,5,1200,0],[0,-20,5,5,1500,0]]],
+['sorpresa','surprised',[[0,20,100,100,150,1],[0,20,100,100,800,0],[0,5,40,40,700,0]]],
+['saludo','happy',[[15,5,15,110,400,0],[15,5,15,80,250,0],[15,5,15,110,250,0],[15,5,15,80,250,0],[15,5,15,110,250,0]]],
+['baile','laughing',[[-30,5,110,20,350,0],[30,5,20,110,350,0],[-30,-5,110,20,350,0],[30,-5,20,110,350,0],[0,15,110,110,300,0],[0,-10,30,30,300,0],[0,15,110,110,300,0]]],
+['caricia','relaxed',[[20,-10,M,M,800,0],[25,-12,M,M,1200,0]]],
+['chocala','surprised',[[0,10,M,120,300,0],[M,M,M,120,1200,0]]],
+['chocala_izq','surprised',[[0,10,120,M,300,0],[M,M,120,M,1200,0]]],
+['mano','loving',[[0,10,M,60,300,1],[0,10,M,60,300,0]]],
+['timida','embarrassed',[[-25,-15,30,30,250,0],[-25,-15,30,30,600,0],[0,20,15,15,600,0],[0,15,15,90,400,0],[0,15,15,60,250,0],[0,15,15,90,250,0]]],
+['volando','shocked',[[0,15,120,120,300,1],[0,15,100,120,250,0],[0,15,120,100,250,0],[0,15,100,120,250,0],[0,15,120,120,250,0]]],
+['mareada','silly',[[-10,8,40,20,120,1],[10,-8,20,40,120,0],[-10,8,40,20,120,1],[10,-8,20,40,120,0],[0,0,30,30,500,0]]],
+['aburrida','sleepy',[[40,0,M,M,1500,0],[40,0,M,M,800,0],[-40,0,M,M,2500,0],[-40,0,M,M,800,0],[0,-5,10,10,1200,0]]],
+['enojada','angry',[[0,-5,50,50,300,0],[-20,-5,50,50,200,0],[20,-5,50,50,250,0],[-20,-5,50,50,250,0],[0,-10,50,50,600,0]]],
+['pensando','thinking',[[20,15,M,70,700,0],[20,15,M,70,1500,0]]],
+['dormida','sleepy',[[0,-20,5,5,1500,0],[0,-10,5,5,700,0],[0,-25,5,5,1500,0]]],
+['confundida','confused',[[25,5,30,50,500,0],[-25,5,50,30,700,0],[0,0,30,30,500,0]]],
+['carino','loving',[[0,10,70,70,600,0],[10,10,80,80,600,0],[-10,10,80,80,600,0]]],
+['orgullosa','confident',[[0,20,40,40,500,0],[0,20,40,40,1000,0]]],
+['guino','winking',[[10,5,15,70,250,0],[10,5,15,70,500,0]]]
+];
+const FW=RAW.map(([nombre,emocion,ps])=>({nombre,emocion,fw:true,pasos:ps.map(p=>({a:p.slice(0,4),ms:p[4],vib:p[5],cara:''}))}));
+const ALIASES=['touch_cabeza','touch_brazo','touch_brazo_izq','touch_espalda','touch_barriga','pressure','proximity','lifted','shake','placed','parar','stop','wave','dance','ayuda','help','diag',...EMOS];
+// Tabla de eventos (PROTOCOLO.md): event, where, gesto, emoción
+const EVENTOS=[
+ ['TOUCH','cabeza','caricia','relaxed'],['TOUCH','espalda','carino','loving'],['TOUCH','barriga','baile','laughing'],
+ ['TOUCH','brazo_izq','chocala_izq','surprised'],['TOUCH','brazo_der','chocala','surprised'],['PRESSURE','mano','mano','loving'],
+ ['PROXIMITY','frente','timida','embarrassed'],['LIFTED','base','volando','shocked'],['PLACED','base','feliz','happy'],['SHAKE','torso','mareada','silly']
+];
+
+/* ---------- Cara de Juli (la misma de la app de ajedrez) ---------- */
+const C='#22d3ee';
+const EYE={
+ round:(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="10" ry="13" fill="${C}"/>`,
+ arc:(x,y)=>`<path d="M${x-11} ${y+4}Q${x} ${y-12} ${x+11} ${y+4}" stroke="${C}" stroke-width="6" fill="none" stroke-linecap="round"/>`,
+ big:(x,y)=>`<circle cx="${x}" cy="${y}" r="15" fill="${C}"/><circle cx="${x+5}" cy="${y-5}" r="4.5" fill="#fff"/>`,
+ tiny:(x,y)=>`<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="${C}" stroke-width="4"/><circle cx="${x}" cy="${y}" r="4" fill="${C}"/>`,
+ heart:(x,y)=>`<path d="M${x} ${y+11}C${x-18} ${y-1} ${x-10} ${y-15} ${x} ${y-6}C${x+10} ${y-15} ${x+18} ${y-1} ${x} ${y+11}Z" fill="#ff6b9a"/>`,
+ line:(x,y)=>`<path d="M${x-11} ${y+2}Q${x} ${y+8} ${x+11} ${y+2}" stroke="${C}" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+ look:(x,y)=>`<ellipse cx="${x+4}" cy="${y-5}" rx="9" ry="11" fill="${C}"/>`,
+ half:(x,y)=>`<path d="M${x-12} ${y-1}H${x+12}A12 11 0 0 1 ${x-12} ${y-1}Z" fill="${C}"/>`,
+ small:(x,y)=>`<circle cx="${x}" cy="${y}" r="6" fill="${C}"/>`,
+ sadL:(x,y)=>`<ellipse cx="${x}" cy="${y+3}" rx="9" ry="10" fill="${C}"/><path d="M${x-12} ${y-12}L${x+9} ${y-19}" stroke="${C}" stroke-width="4" stroke-linecap="round"/>`,
+ sadR:(x,y)=>`<ellipse cx="${x}" cy="${y+3}" rx="9" ry="10" fill="${C}"/><path d="M${x-9} ${y-19}L${x+12} ${y-12}" stroke="${C}" stroke-width="4" stroke-linecap="round"/>`
+};
+const MOUTH={
+ smile:`<path d="M89 121Q100 131 111 121" stroke="${C}" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+ grin:`<path d="M82 117Q100 142 118 117Z" fill="${C}" stroke="${C}" stroke-width="3" stroke-linejoin="round"/>`,
+ frown:`<path d="M87 130Q100 118 113 130" stroke="${C}" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+ o:`<circle cx="100" cy="125" r="5.5" fill="none" stroke="${C}" stroke-width="4"/>`,
+ O:`<ellipse cx="100" cy="126" rx="9" ry="11" fill="${C}"/>`,
+ flat:`<path d="M90 125H110" stroke="${C}" stroke-width="5" stroke-linecap="round"/>`,
+ smirk:`<path d="M88 125Q104 130 114 118" stroke="${C}" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+ wavy:`<path d="M84 125q4-5 8 0t8 0t8 0t8 0" stroke="${C}" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+ cat:`<path d="M86 121q7 8 14 0q7 8 14 0" stroke="${C}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`
+};
+const EXTRA={
+ blush:(()=>{const m=(x,y)=>[-6,0,6].map(d=>`<path d="M${x+d-2} ${y+4}L${x+d+2} ${y-4}"/>`).join('');return `<g stroke="#ffb3d1" stroke-width="2.6" stroke-linecap="round">${m(58,116)}${m(142,116)}</g>`})(),
+ tear:`<path d="M70 108q-5 9 0 13q5-4 0-13Z" fill="#7dd3fc"/>`,
+ dots:`<g fill="${C}"><circle cx="150" cy="20" r="5"/><circle cx="166" cy="12" r="6"/><circle cx="184" cy="4" r="7"/></g>`,
+ zzz:`<text x="150" y="26" fill="${C}" font-size="22" font-weight="800" font-family="sans-serif">z<tspan font-size="16" dy="-10">z</tspan></text>`,
+ q:`<text x="158" y="30" fill="${C}" font-size="30" font-weight="800" font-family="sans-serif">?</text>`,
+ bang:`<text x="160" y="30" fill="#ffd84d" font-size="32" font-weight="800" font-family="sans-serif">!</text>`
+};
+const FACES={
+ neutral:['round','round','smile'],happy:['arc','arc','smile','blush'],laughing:['arc','arc','grin','blush'],funny:['arc','round','grin'],
+ sad:['sadL','sadR','frown'],crying:['sadL','sadR','frown','tear'],angry:['sadR','sadL','flat'],
+ surprised:['big','big','o','bang'],shocked:['tiny','tiny','O','bang'],thinking:['look','look','flat','dots'],
+ winking:['round','arc','smirk'],cool:['half','half','smirk'],confident:['half','half','smile'],
+ loving:['heart','heart','smile','blush'],kissy:['arc','arc','o','blush'],embarrassed:['arc','arc','wavy','blush'],
+ relaxed:['line','line','smile'],sleepy:['line','line','flat','zzz'],confused:['round','small','wavy','q'],
+ silly:['big','small','cat'],delicious:['arc','arc','cat','blush']
+};
+const faceInner=e=>{const f=FACES[e]||FACES.neutral;return EYE[f[0]](74,94)+EYE[f[1]](126,94)+MOUTH[f[2]]+(f[3]||'').split(' ').filter(Boolean).map(k=>EXTRA[k]).join('')};
+
+/* ---------- Robot dibujado (vista de frente) ---------- */
+// Brazo izq. del robot = a la DERECHA de quien lo mira.
+class Robo{
+ constructor(host){
+  host.innerHTML=`<svg viewBox="0 -22 240 322" role="img" aria-label="Robot Juli">
+   <ellipse cx="120" cy="290" rx="84" ry="8" fill="#000" opacity=".35"/>
+   <rect x="38" y="254" width="164" height="30" rx="15" fill="#fff" stroke="#0b0f12" stroke-width="4"/>
+   <path d="M50 271H190" stroke="${C}" stroke-width="3.5" stroke-linecap="round"/>
+   <rect x="107" y="148" width="26" height="24" rx="5" fill="#2a3238" stroke="#0b0f12" stroke-width="3"/>
+   <g data-r="armD"><rect x="-26" y="-10" width="28" height="80" rx="14" fill="#fff" stroke="#0b0f12" stroke-width="4"/><path d="M-18 8V38" stroke="${C}" stroke-width="3.2" stroke-linecap="round"/></g>
+   <g data-r="armI"><rect x="-2" y="-10" width="28" height="80" rx="14" fill="#fff" stroke="#0b0f12" stroke-width="4"/><path d="M18 8V38" stroke="${C}" stroke-width="3.2" stroke-linecap="round"/></g>
+   <circle cx="76" cy="182" r="9" fill="#2a3238" stroke="#0b0f12" stroke-width="3"/><circle cx="164" cy="182" r="9" fill="#2a3238" stroke="#0b0f12" stroke-width="3"/>
+   <path d="M80 182Q80 164 120 164Q160 164 160 182L165 222Q166 258 120 258Q74 258 75 222Z" fill="#fff" stroke="#0b0f12" stroke-width="4"/>
+   <path d="M96 166H144Q142 194 130 212Q120 224 110 212Q98 194 96 166Z" fill="#1f262c"/>
+   <path d="M120 207C109 199 111 189 120 195C129 189 131 199 120 207Z" fill="none" stroke="${C}" stroke-width="2.4" stroke-linejoin="round"/>
+   <circle cx="120" cy="234" r="2.2" fill="#0b0f12"/>
+   <g data-r="head"><g transform="translate(20 0)">
+    <circle cx="46" cy="34" r="24" fill="#fff" stroke="#0b0f12" stroke-width="4"/><circle cx="46" cy="34" r="13" fill="#1f262c"/>
+    <circle cx="154" cy="34" r="24" fill="#fff" stroke="#0b0f12" stroke-width="4"/><circle cx="154" cy="34" r="13" fill="#1f262c"/>
+    <ellipse cx="20" cy="96" rx="10" ry="21" fill="#fff" stroke="#0b0f12" stroke-width="4"/><ellipse cx="18" cy="96" rx="4.5" ry="13" fill="#1f262c" stroke="${C}" stroke-width="2.5"/>
+    <ellipse cx="180" cy="96" rx="10" ry="21" fill="#fff" stroke="#0b0f12" stroke-width="4"/><ellipse cx="182" cy="96" rx="4.5" ry="13" fill="#1f262c" stroke="${C}" stroke-width="2.5"/>
+    <ellipse cx="100" cy="94" rx="80" ry="67" fill="#fff" stroke="#0b0f12" stroke-width="4"/>
+    <path d="M100 28V40" stroke="#d5dde0" stroke-width="2"/>
+    <circle cx="100" cy="97" r="58" fill="#eef2f4" stroke="#cfd8db" stroke-width="2"/>
+    <circle cx="100" cy="97" r="52" fill="#0b0f12"/>
+    <path d="M62 72A46 46 0 0 1 88 52" stroke="${C}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/>
+    <g data-r="face"></g>
+   </g></g>
+  </svg>`;
+  this.svg=host.firstElementChild;
+  const q=k=>this.svg.querySelector(`[data-r="${k}"]`);
+  this.head=q('head');this.face=q('face');this.armI=q('armI');this.armD=q('armD');this.emo='';
+ }
+ set(a,emo,vib){
+  const [y,p,l,r]=a;
+  const sx=1-Math.abs(y)/240;
+  this.head.setAttribute('transform',`translate(${(-y*0.55).toFixed(1)} ${(-p*0.9).toFixed(1)}) translate(120 100) scale(${sx.toFixed(3)} 1) translate(-120 -100)`);
+  this.armD.setAttribute('transform',`translate(70 182) rotate(${(+r).toFixed(1)})`);
+  this.armI.setAttribute('transform',`translate(170 182) rotate(${(-l).toFixed(1)})`);
+  if(emo!==this.emo){this.emo=emo;this.face.innerHTML=faceInner(emo)}
+  // los ojos siguen el giro de la cabeza (como en wokwi-ojos)
+  this.face.setAttribute('transform',`translate(${(-y*0.3).toFixed(1)} ${(-p*0.35).toFixed(1)})`);
+  this.svg.classList.toggle('vib',!!vib);
+ }
+}
+
+/* ---------- Motor: mismo cálculo que actualizarMovimiento() ---------- */
+const S=t=>t*t*(3-2*t); // rampa en S
+function totalMs(g){return g.pasos.reduce((s,p)=>s+p.ms,0)+VUELTA_MS}
+function poseAt(g,t){
+ let cur=REPOSO.slice();
+ for(let i=0;i<g.pasos.length;i++){
+  const p=g.pasos[i];
+  if(t<p.ms){const k=S(p.ms?t/p.ms:1);return{a:cur.map((c,s)=>p.a[s]==null?c:c+(p.a[s]-c)*k),i,vib:p.vib,emo:p.cara||g.emocion,phase:'EN_GESTO'}}
+  t-=p.ms;cur=cur.map((c,s)=>p.a[s]==null?c:p.a[s]);
+ }
+ if(t<VUELTA_MS){const k=S(t/VUELTA_MS);return{a:cur.map((c,s)=>c+(REPOSO[s]-c)*k),i:-1,vib:0,emo:g.emocion,phase:'VOLVIENDO'}}
+ return{a:REPOSO.slice(),i:-1,vib:0,emo:g.emocion,phase:'REPOSO',done:true};
+}
+function poseEnd(g,idx){ // pose al terminar el paso idx
+ let cur=REPOSO.slice();
+ for(let i=0;i<=idx&&i<g.pasos.length;i++){const p=g.pasos[i];cur=cur.map((c,s)=>p.a[s]==null?c:p.a[s])}
+ return cur;
+}
+
+/* ---------- Estado guardado ---------- */
+let store={mine:[],robots:[{id:'juli',nombre:'Juli (Julieta)'},{id:'papa',nombre:'Robot de papá'}],modo:'demo',target:'juli',draft:null,mq:{url:'',user:'',pass:''}};
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d)store=Object.assign(store,d)}catch(e){}
+// v1 usaba r1/r2 e IP; ahora los ids son los del ajedrez (juli/papa)
+store.robots.forEach(r=>{if(r.id==='r1')r.id='juli';if(r.id==='r2')r.id='papa';delete r.ip});
+if(store.target==='r1')store.target='juli';if(store.target==='r2')store.target='papa';
+store.mq=store.mq||{url:'',user:'',pass:''};
+if(!store.mq.url)try{const c=JSON.parse(localStorage.getItem('juli-ajedrez-cfg')||'null');if(c&&c.mq&&c.mq.url)store.mq={url:c.mq.url,user:c.mq.user||'',pass:c.mq.pass||''}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)};
+
+function blank(){return{nombre:'mi_gesto',emocion:'happy',pasos:[{a:[0,10,90,90],ms:400,vib:0,cara:''},{a:[0,0,M,M],ms:400,vib:0,cara:''}]}}
+let g=store.draft?clone(store.draft):blank();
+let sel=0,origin=store.draftOrigin||'';
+let hist=[],fut=[];
+function snap(){hist.push(JSON.stringify(g));if(hist.length>80)hist.shift();fut=[]}
+function persist(){store.draft=g;store.draftOrigin=origin;save()}
+
+/* ---------- Editor UI ---------- */
+const big=new Robo($('bigRobot'));
+$('gEmo').innerHTML=EMOS.map(e=>`<option value="${e}">${e} · ${EMO_ES[e]}</option>`).join('');
+$('sCara').innerHTML=`<option value="">— la del gesto —</option>`+EMOS.map(e=>`<option value="${e}">${e} · ${EMO_ES[e]}</option>`).join('');
+$('servos').innerHTML=SERVOS.map((s,i)=>`<div class="servo" id="sv${i}">
+ <div class="nm">${s.n}<small>${s.min}…${s.max}°</small></div>
+ <input type="range" id="r${i}" min="${s.min}" max="${s.max}" step="1" aria-label="${s.n}">
+ <output id="o${i}"></output>
+ <label class="hold"><input type="checkbox" id="h${i}">mantener</label></div>`).join('');
+$('readout').innerHTML=SERVOS.map((s,i)=>`<div>${s.n}<b id="ro${i}">0°</b></div>`).join('');
+
+function validate(){
+ const n=g.nombre,w=[];
+ if(!/^[a-z][a-z0-9_]{0,19}$/.test(n))w.push('Nombre: minúsculas, números y _ (sin espacios ni tildes), máx. 20.');
+ else if(FW.some(f=>f.nombre===n)&&origin!=='fw:'+n)w.push(`«${n}» ya existe en el firmware: al pegarlo reemplaza o choca con el original.`);
+ else if(FW.some(f=>f.nombre===n))w.push(`Es el gesto «${n}» del firmware: cámbiale el nombre si quieres uno nuevo.`);
+ else if(ALIASES.includes(n))w.push(`«${n}» ya es un nombre reservado en ALIAS[]; usa otro.`);
+ if(g.pasos.length>60)w.push('Muchos pasos: el firmware acepta hasta 255, pero ocupa RAM.');
+ $('gWarn').textContent=w.join(' ');
+}
+function stillPose(){return{a:poseEnd(g,sel),emo:(g.pasos[sel]&&g.pasos[sel].cara)||g.emocion,vib:0}}
+function showPose(a,emo,vib,phase,i){
+ big.set(a,emo,vib);
+ a.forEach((v,s)=>$('ro'+s).textContent=Math.round(v)+'°');
+ $('vibTag').classList.toggle('on',!!vib);
+ $('phase').innerHTML=phase?`<b>${phase==='EN_GESTO'?'Paso '+(i+1):phase==='VOLVIENDO'?'Volviendo a reposo':'Reposo'}</b> · ${esc(emo)}`:`<b>Paso ${sel+1}</b> (pose final) · ${esc(emo)}`;
+}
+function renderTl(){
+ const tot=totalMs(g);
+ $('tl').innerHTML=g.pasos.map((p,i)=>`<button style="--g:${p.ms}" class="${i===sel?'sel':''} ${p.vib?'v':''}" data-i="${i}" aria-label="Paso ${i+1}, ${p.ms} ms">${i+1}<br>${p.ms}</button>`).join('')+
+  `<button class="back" style="--g:${VUELTA_MS}" tabindex="-1" aria-hidden="true">reposo</button><div class="ph" id="ph" hidden></div>`;
+ $('tlInfo').textContent=`${g.pasos.length} pasos · ${(tot/1000).toFixed(2)} s con la vuelta a reposo · borde amarillo = vibra`;
+}
+function renderStep(){
+ const p=g.pasos[sel],prev=sel?poseEnd(g,sel-1):REPOSO;
+ $('stepPill').textContent=`Paso ${sel+1} de ${g.pasos.length}`;
+ SERVOS.forEach((s,i)=>{
+  const held=p.a[i]==null,v=held?prev[i]:p.a[i];
+  $('r'+i).value=v;$('r'+i).disabled=held;$('h'+i).checked=held;
+  $('o'+i).textContent=held?'M':v+'°';$('sv'+i).classList.toggle('held',held);
+ });
+ $('sMs').value=p.ms;$('sVib').checked=!!p.vib;$('sCara').value=p.cara||'';
+ $('bLeft').disabled=sel===0;$('bRight').disabled=sel===g.pasos.length-1;$('bDel').disabled=g.pasos.length<2;
+}
+function renderAll(){
+ $('gName').value=g.nombre;$('gEmo').value=g.emocion;
+ if(sel>=g.pasos.length)sel=g.pasos.length-1;
+ renderTl();renderStep();validate();renderLib();renderCode();
+ if(!play.on){const s=stillPose();showPose(s.a,s.emo,0)}
+ $('bUndo').disabled=!hist.length;$('bRedo').disabled=!fut.length;
+ persist();
+}
+
+/* servos */
+SERVOS.forEach((s,i)=>{
+ $('r'+i).addEventListener('pointerdown',snap);
+ $('r'+i).addEventListener('keydown',e=>{if(!e.repeat)snap()});
+ $('r'+i).addEventListener('input',e=>{g.pasos[sel].a[i]=+e.target.value;$('o'+i).textContent=e.target.value+'°';stop();const st=stillPose();showPose(st.a,st.emo,0);renderCodeSoon();persist()});
+ $('h'+i).addEventListener('change',e=>{snap();const prev=sel?poseEnd(g,sel-1):REPOSO;g.pasos[sel].a[i]=e.target.checked?null:Math.round(prev[i]);renderAll()});
+});
+$('sMs').addEventListener('change',e=>{snap();let v=Math.round(+e.target.value||0);v=Math.max(20,Math.min(65535,v));g.pasos[sel].ms=v;renderAll()});
+$('sVib').addEventListener('change',e=>{snap();g.pasos[sel].vib=e.target.checked?1:0;renderAll()});
+$('sCara').addEventListener('change',e=>{snap();g.pasos[sel].cara=e.target.value;renderAll()});
+$('gName').addEventListener('change',e=>{snap();g.nombre=e.target.value.trim().toLowerCase().replace(/\s+/g,'_');renderAll()});
+$('gEmo').addEventListener('change',e=>{snap();g.emocion=e.target.value;renderAll()});
+$('tl').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;stop();sel=+b.dataset.i;renderAll()});
+$('bAdd').addEventListener('click',()=>{snap();const a=poseEnd(g,sel);g.pasos.splice(sel+1,0,{a:a.map(Math.round),ms:400,vib:0,cara:''});sel++;renderAll()});
+$('bDup').addEventListener('click',()=>{snap();g.pasos.splice(sel+1,0,clone(g.pasos[sel]));sel++;renderAll()});
+$('bDel').addEventListener('click',()=>{if(g.pasos.length<2)return;snap();g.pasos.splice(sel,1);sel=Math.max(0,sel-1);renderAll()});
+const mv=d=>{const j=sel+d;if(j<0||j>=g.pasos.length)return;snap();[g.pasos[sel],g.pasos[j]]=[g.pasos[j],g.pasos[sel]];sel=j;renderAll()};
+$('bLeft').addEventListener('click',()=>mv(-1));$('bRight').addEventListener('click',()=>mv(1));
+const undo=()=>{if(!hist.length)return;fut.push(JSON.stringify(g));g=JSON.parse(hist.pop());renderAll()};
+const redo=()=>{if(!fut.length)return;hist.push(JSON.stringify(g));g=JSON.parse(fut.pop());renderAll()};
+$('bUndo').addEventListener('click',undo);$('bRedo').addEventListener('click',redo);
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();e.shiftKey?redo():undo()}});
+
+/* reproducir */
+const play={on:false,loop:false,t0:0,raf:0};
+function frame(now){
+ const sp=+$('speed').value,tot=totalMs(g);
+ let t=(now-play.t0)*sp;
+ if(t>=tot){if(play.loop){play.t0=now;t=0}else{stop();const s=poseAt(g,tot);showPose(s.a,s.emo,0,'REPOSO');return}}
+ const s=poseAt(g,t);showPose(s.a,s.emo,s.vib,s.phase,s.i);
+ const tl=$('tl'),ph=$('ph');
+ if(ph){ph.hidden=false;const bs=[...tl.querySelectorAll('button')];let acc=0,x=0;
+  for(let i=0;i<bs.length;i++){const ms=i<g.pasos.length?g.pasos[i].ms:VUELTA_MS;if(t<acc+ms){const b=bs[i];x=b.offsetLeft+b.offsetWidth*((t-acc)/ms);break}acc+=ms}
+  ph.style.left=x+'px'}
+ play.raf=requestAnimationFrame(frame);
+}
+function start(){play.on=true;play.t0=performance.now();$('bPlay').lastElementChild.textContent='Parar';cancelAnimationFrame(play.raf);play.raf=requestAnimationFrame(frame)}
+function stop(){if(!play.on)return;play.on=false;cancelAnimationFrame(play.raf);$('bPlay').lastElementChild.textContent='Reproducir';const ph=$('ph');if(ph)ph.hidden=true}
+$('bPlay').addEventListener('click',()=>{if(play.on){stop();const s=stillPose();showPose(s.a,s.emo,0)}else start()});
+$('bLoop').addEventListener('click',e=>{play.loop=!play.loop;e.currentTarget.setAttribute('aria-pressed',play.loop);e.currentTarget.classList.toggle('main',play.loop)});
+
+/* biblioteca */
+function renderLib(){
+ $('libMine').innerHTML=store.mine.length?store.mine.map(m=>`<button class="mine ${origin==='mine:'+m.nombre?'on':''}" data-m="${esc(m.nombre)}">${esc(m.nombre)}</button>`).join(''):'<span class="soft small">Todavía no guardas ninguna. Edita una y toca «Guardar».</span>';
+ $('libFw').innerHTML=FW.map(f=>`<button class="${origin==='fw:'+f.nombre?'on':''}" data-f="${f.nombre}">${f.nombre}</button>`).join('');
+ $('bRemove').disabled=!origin.startsWith('mine:');
+}
+$('libFw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;stop();snap();const f=FW.find(x=>x.nombre===b.dataset.f);g=clone({nombre:f.nombre,emocion:f.emocion,pasos:f.pasos});origin='fw:'+f.nombre;sel=0;renderAll();start()});
+$('libMine').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;stop();snap();const m=store.mine.find(x=>x.nombre===b.dataset.m);if(!m)return;g=clone(m);origin='mine:'+m.nombre;sel=0;renderAll();start()});
+$('bNew').addEventListener('click',()=>{stop();snap();g=blank();let n=1;while(store.mine.some(m=>m.nombre===g.nombre)||FW.some(f=>f.nombre===g.nombre))g.nombre='mi_gesto_'+(++n);origin='';sel=0;renderAll()});
+$('bSave').addEventListener('click',()=>{
+ if(!/^[a-z][a-z0-9_]{0,19}$/.test(g.nombre)){toast('Revisa el nombre');$('gName').focus();return}
+ if(FW.some(f=>f.nombre===g.nombre)){toast('Ponle un nombre nuevo primero');$('gName').focus();return}
+ const i=store.mine.findIndex(m=>m.nombre===g.nombre),c=clone(g);c.guardado=new Date().toLocaleString('es');
+ if(i>=0)store.mine[i]=c;else store.mine.push(c);
+ origin='mine:'+g.nombre;save();renderAll();toast('Guardada: '+g.nombre);
+});
+$('bRemove').addEventListener('click',()=>{
+ const b=$('bRemove');if(!origin.startsWith('mine:'))return;
+ if(!b.dataset.sure){b.dataset.sure=1;b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{delete b.dataset.sure;b.textContent='Borrar de mis animaciones'},3000);return}
+ delete b.dataset.sure;b.textContent='Borrar de mis animaciones';
+ const n=origin.slice(5);store.mine=store.mine.filter(m=>m.nombre!==n);origin='';save();renderAll();toast('Borrada: '+n);
+});
+
+/* exportar */
+let xMode='cpp';
+const pad=(v,w)=>String(v==null?'M':v).padStart(w);
+function cpp(){
+ const id='P_'+g.nombre.toUpperCase(),L=[];
+ L.push(`// ${g.nombre} – hecho en el Panel de Juli`,'// 1) Pegar en gestos.cpp, junto a las otras recetas:','//'.padEnd(23)+'yaw pitch izq der   ms  vib');
+ L.push(`const Paso ${id}[] = {`);
+ g.pasos.forEach(p=>L.push(`  {${pad(p.a[0],3)}, ${pad(p.a[1],3)}, ${pad(p.a[2],3)}, ${pad(p.a[3],3)}, ${pad(p.ms,4)}, ${p.vib?1:0}},${p.cara?'   // cara: '+p.cara:''}`));
+ L.push('};','','// 2) Agregar esta línea dentro de const Gesto GESTOS[] = { ... };',`  GESTO("${g.nombre}", "${g.emocion}", ${id}),`);
+ L.push('','// 3) Probar por el Monitor Serie escribiendo: '+g.nombre);
+ if(g.pasos.some(p=>p.cara))L.push('// Nota: las caras por paso no existen todavía en el firmware;','// el cuerpo solo manda la cara del gesto ("'+g.emocion+'").');
+ return L.join('\n');
+}
+function toJson(x){return{nombre:x.nombre,emocion:x.emocion,pasos:x.pasos.map(p=>({yaw:p.a[0],pitch:p.a[1],izq:p.a[2],der:p.a[3],ms:p.ms,vib:p.vib?1:0,...(p.cara?{cara:p.cara}:{})}))}}
+function jsonTxt(){return '// null = mantener (la M del firmware)\n'+JSON.stringify(toJson(g),null,1).replace(/\{\n\s+"yaw"([^}]*)\n\s+\}/g,(m)=>m.replace(/\n\s+/g,' '))}
+function renderCode(){
+ if(xMode==='imp')return;
+ $('code').textContent=xMode==='cpp'?cpp():jsonTxt();
+ $('xHint').textContent=xMode==='cpp'?'Mismo formato que gestos.cpp (struct Paso).':'Para guardar o pasar a otro dispositivo (se importa en la pestaña de al lado).';
+}
+let codeT=0;function renderCodeSoon(){clearTimeout(codeT);codeT=setTimeout(()=>{renderCode();renderTl()},120)}
+document.querySelector('.xtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;xMode=b.dataset.x;
+ document.querySelectorAll('.xtabs button').forEach(x=>x.classList.toggle('on',x===b));
+ $('xOut').hidden=xMode==='imp';$('xImp').hidden=xMode!=='imp';renderCode()});
+$('bCopy').addEventListener('click',async()=>{const t=$('code').textContent;
+ try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(e){const r=document.createRange();r.selectNodeContents($('code'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Seleccionado: usa Copiar del menú')}});
+function fromJson(o){
+ if(!o||typeof o.nombre!=='string'||!Array.isArray(o.pasos)||!o.pasos.length)throw 0;
+ const cl=(v,s)=>v==null?null:Math.max(s.min,Math.min(s.max,Math.round(+v)||0));
+ return{nombre:o.nombre.toLowerCase().replace(/[^a-z0-9_]/g,'_').slice(0,20)||'importada',emocion:EMOS.includes(o.emocion)?o.emocion:'neutral',
+  pasos:o.pasos.slice(0,255).map(p=>({a:[cl(p.yaw,SERVOS[0]),cl(p.pitch,SERVOS[1]),cl(p.izq,SERVOS[2]),cl(p.der,SERVOS[3])],ms:Math.max(20,Math.min(65535,Math.round(+p.ms)||400)),vib:p.vib?1:0,cara:EMOS.includes(p.cara)?p.cara:''}))};
+}
+$('bImp').addEventListener('click',()=>{
+ try{const txt=$('impTxt').value.replace(/^\s*\/\/.*$/mg,'');let d=JSON.parse(txt);const arr=Array.isArray(d)?d:[d];const got=arr.map(fromJson);
+  got.forEach(x=>{const i=store.mine.findIndex(m=>m.nombre===x.nombre);if(i>=0)store.mine[i]=x;else store.mine.push(x)});
+  snap();g=clone(got[0]);origin='mine:'+g.nombre;sel=0;save();renderAll();$('impMsg').textContent=`Importadas: ${got.map(x=>x.nombre).join(', ')}`}
+ catch(e){$('impMsg').textContent='No pude leerlo. Pega el JSON tal cual lo copiaste.'}
+});
+
+/* ================= ROBOTS ================= */
+const R={}; // estado en vivo por robot
+const now=()=>Date.now();
+const hhmm=t=>new Date(t).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+function rState(id){return R[id]||(R[id]={online:false,last:0,hb:0,state:'REPOSO',gesture:'reposo',emotion:'neutral',cuerpo:true,servos:REPOSO.slice(),log:[],anim:null,lastEv:-1,next:0})}
+function addLog(r,cls,txt,t){r.log.unshift({t:t||now(),cls,txt});r.log.length=Math.min(r.log.length,30)}
+function allGestures(){return[...FW.map(f=>f.nombre).filter(n=>n!=='reposo'),...store.mine.map(m=>m.nombre)]}
+function renderRobots(){
+ const demo=store.modo==='demo';
+ $('mDemo').classList.toggle('on',demo);$('mReal').classList.toggle('on',!demo);
+ $('modeInfo').textContent=demo?'Modo demo: los robots y sus sensores son simulados (todavía no llega el hardware).':'Conectado: los robots publican su estado en tu servidor MQTT, estén en la casa que estén.';
+ $('mqCard').hidden=demo;$('mqUrl').value=store.mq.url;$('mqUser').value=store.mq.user;$('mqPass').value=store.mq.pass;
+ const opts=allGestures().map(n=>`<option>${esc(n)}</option>`).join('');
+ $('robots').innerHTML=store.robots.map(rb=>`<article class="card rb" data-id="${rb.id}">
+  <div class="rb-top"><div class="stage" id="st_${rb.id}"></div>
+   <div><div class="rb-name"><h3 id="nm_${rb.id}"></h3><span class="st" id="on_${rb.id}"></span></div>
+    <dl class="kv"><dt>Estado</dt><dd id="es_${rb.id}"></dd><dt>Gesto</dt><dd id="ge_${rb.id}"></dd><dt>Cara</dt><dd id="em_${rb.id}"></dd><dt>Modo</dt><dd id="mo_${rb.id}"></dd><dt>Cuerpo</dt><dd id="cu_${rb.id}"></dd><dt>Latido</dt><dd id="hb_${rb.id}"></dd></dl></div></div>
+  <div class="bars" id="sb_${rb.id}">${SERVOS.map((s,i)=>`<div><span>${s.n.replace('Cabeza ','')}</span><i><b></b></i><span>0°</span></div>`).join('')}</div>
+  <div class="row"><select id="gs_${rb.id}" aria-label="Gesto">${opts}</select>
+   <button class="btn main" data-act="go">Hacer gesto</button><button class="btn" data-act="stop">Parar</button>
+   <label class="hold"><input type="radio" name="target" value="${rb.id}" ${store.target===rb.id?'checked':''}>recibe «Probar en el robot»</label></div>
+  <div><h3 class="small soft" style="margin-bottom:4px">Últimos eventos</h3><ul class="log" id="lg_${rb.id}"></ul></div>
+  <label><span class="soft small">Nombre · temas <code>julirobot/v1/${rb.id}/…</code></span><input type="text" data-f="nombre" value="${esc(rb.nombre)}" style="width:100%"></label>
+ </article>`).join('');
+ store.robots.forEach(rb=>{const r=rState(rb.id);r.robo=new Robo($('st_'+rb.id));paintRobot(rb)});
+}
+function paintRobot(rb){
+ const r=rState(rb.id),demo=store.modo==='demo';
+ $('nm_'+rb.id).textContent=rb.nombre||'Robot';
+ const on=$('on_'+rb.id);
+ if(demo){on.textContent='Demo';on.className='st demo'}else{on.textContent=r.online?'En línea':'Sin conexión';on.className='st '+(r.online?'ok':'off')}
+ $('es_'+rb.id).textContent=r.state;$('ge_'+rb.id).textContent=r.gesture;$('em_'+rb.id).textContent=`${r.emotion} · ${EMO_ES[r.emotion]||''}`;
+ $('cu_'+rb.id).textContent=r.cuerpo?'conectado':'desconectado';
+ {const L=vdLive(rb.id);$('mo_'+rb.id).textContent=L.modo?`${L.modo}${L.alegria!=null?` · alegría ${Math.round(L.alegria)}`:''}`:'—'}
+ $('hb_'+rb.id).textContent=r.last?`#${r.hb} · hace ${Math.max(0,Math.round((now()-r.last)/1000))} s`:'—';
+ [...$('sb_'+rb.id).children].forEach((d,i)=>{const s=SERVOS[i],v=r.servos[i]??0,b=d.querySelector('b');
+  const z=(0-s.min)/(s.max-s.min)*100,x=(v-s.min)/(s.max-s.min)*100;b.style.left=Math.min(z,x)+'%';b.style.width=Math.max(2,Math.abs(x-z))+'%';d.lastElementChild.textContent=Math.round(v)+'°'});
+ $('lg_'+rb.id).innerHTML=r.log.slice(0,12).map(l=>`<li><time>${hhmm(l.t).slice(-8)}</time><span class="${l.cls}">${esc(l.txt)}</span></li>`).join('')||'<li><time></time><span class="soft">Sin eventos todavía</span></li>';
+ if(!r.anim)r.robo.set(r.servos,r.emotion,0);
+}
+$('robots').addEventListener('change',e=>{
+ const card=e.target.closest('[data-id]');if(!card)return;const rb=store.robots.find(x=>x.id===card.dataset.id);
+ if(e.target.name==='target'){store.target=rb.id;save();return}
+ const f=e.target.dataset.f;if(f){rb[f]=e.target.value.trim();save();paintRobot(rb)}
+});
+$('robots').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-act]');if(!b)return;const id=b.closest('[data-id]').dataset.id,rb=store.robots.find(x=>x.id===id);
+ if(b.dataset.act==='go')command(rb,{cmd:'gesture',action:$('gs_'+id).value});else command(rb,{cmd:'gesture',action:'parar'});
+});
+$('mDemo').addEventListener('click',()=>{store.modo='demo';save();mqStop();resetLive();renderRobots()});
+$('mReal').addEventListener('click',()=>{store.modo='real';save();resetLive();renderRobots();mqStart()});
+function resetLive(){for(const k in R)delete R[k]}
+
+function findGesture(n){n=String(n||'').toLowerCase();return store.mine.find(m=>m.nombre===n)||FW.find(f=>f.nombre===n)}
+// Demo: el robot simulado responde como el cuerpo real (ACK, emoción, terminado)
+function simPlay(rb,ges,emoOverride){
+ const r=rState(rb.id);r.anim={g:ges,t0:now()};r.state='EN_GESTO';r.gesture=ges.nombre;r.emotion=emoOverride||ges.emocion;
+ addLog(r,'ge',`ACK ${ges.nombre} (empezó)`);
+}
+function command(rb,msg){
+ const demo=store.modo==='demo',r=rState(rb.id);
+ if(demo){
+  if(msg.cmd==='anim'){simPlay(rb,msg._g);paintRobot(rb);return}
+  const n=msg.action==='parar'?'reposo':msg.action,ges=findGesture(n);
+  if(!ges){addLog(r,'er',`error: ${n} desconocido`);paintRobot(rb);return}
+  if(ges.nombre==='reposo'){r.anim={g:{nombre:'reposo',emocion:'neutral',pasos:[]},t0:now()};r.state='VOLVIENDO';r.gesture='reposo';addLog(r,'ge','parar → reposo')}
+  else simPlay(rb,ges);
+  paintRobot(rb);return;
+ }
+ const body=JSON.stringify(msg.cmd==='anim'?{cmd:'anim',name:msg._g.nombre,emotion:msg._g.emocion,pasos:msg._g.pasos.map(p=>[...p.a,p.ms,p.vib?1:0])}:msg);
+ if(!mq.c||!mq.c.connected){toast('No hay conexión con el servidor MQTT');addLog(r,'er','sin conexión al servidor');paintRobot(rb);return}
+ mq.c.publish(T(rb.id,'orden'),body,{qos:1},err=>{addLog(r,err?'er':'ge',err?'no se pudo enviar':'enviado: '+(msg.action||msg.cmd+' '+msg._g.nombre));paintRobot(rb)});
+}
+$('bSend').addEventListener('click',()=>{
+ const rb=store.robots.find(x=>x.id===store.target)||store.robots[0];
+ command(rb,{cmd:'anim',_g:clone(g)});
+ if(store.modo==='demo')toast(`Enviada a ${rb.nombre} (demo)`);
+});
+
+function tickDemo(){
+ const t=now();
+ store.robots.forEach((rb,k)=>{
+  const r=rState(rb.id);
+  if(!r.last){r.last=t;r.next=t+3000+k*2500}
+  r.hb++;r.last=t;r.online=true;
+  if(!r.anim&&t>r.next){
+   r.next=t+6000+Math.random()*9000;
+   const x=Math.random();
+   if(x<0.7){const [ev,where,ges,emo]=EVENTOS[Math.floor(Math.random()*EVENTOS.length)];addLog(r,'ev',`${ev} · ${where}`);addLog(r,'em',`cara → ${emo}`);simPlay(rb,findGesture(ges),emo)}
+   else if(x<0.9){const e=['happy','thinking','laughing','surprised','winking','loving'][Math.floor(Math.random()*6)];addLog(r,'em',`la cabeza habla: ${e}`);const ges=FW.find(f=>f.emocion===e)||FW[1];simPlay(rb,ges,e)}
+   else{addLog(r,'ev','1 min sin actividad');simPlay(rb,findGesture('aburrida'))}
+  }
+ });
+}
+/* ---------- MQTT (mismo servidor EMQX que el ajedrez) ---------- */
+const T=(id,k)=>`julirobot/v1/${id}/${k}`;
+const mq={c:null};
+const mqNet=(t,err)=>{const n=$('mqNet');n.textContent=t;n.style.color=err?'var(--red)':'var(--soft)'};
+function fixUrl(u){u=u.trim().replace(/\s+/g,'');if(!u)return'';if(/^wss?:\/\//i.test(u))return u;u=u.replace(/^(https?|mqtts?):\/\//i,'').replace(/\/.*$/,'');if(!/:\d+$/.test(u))u+=':8084';return`wss://${u}/mqtt`}
+function loadMqtt(){return new Promise((res,rej)=>{if(window.mqtt)return res();const s=document.createElement('script');s.src='vendor/mqtt.min.js';s.onload=res;s.onerror=()=>rej(new Error('lib'));document.head.appendChild(s)})}
+function mqStop(){if(mq.c){try{mq.c.end(true)}catch(e){}mq.c=null}}
+async function mqStart(){
+ mqStop();
+ if(!/^wss?:\/\/.+/.test(store.mq.url)){mqNet('Pon la dirección del servidor y toca Conectar.');return}
+ try{await loadMqtt()}catch(e){mqNet('No pude cargar la librería MQTT (dentro de Claude no se puede: usa el panel hospedado).',true);return}
+ mqNet('Conectando…');
+ let c;
+ try{c=mqtt.connect(store.mq.url,{username:store.mq.user||undefined,password:store.mq.pass||undefined,clientId:'julipanel-'+Math.random().toString(36).slice(2,10),connectTimeout:8000,reconnectPeriod:5000,clean:true})}
+ catch(e){mqNet('Dirección no válida.',true);return}
+ mq.c=c;
+ c.on('connect',()=>{if(mq.c!==c)return;mqNet('Conectado al servidor. Esperando noticias de los robots…');c.subscribe('julirobot/v1/+/+',{qos:1})});
+ c.on('error',e=>{if(mq.c!==c)return;mqNet(/auth|Not authorized|Bad user/i.test(e.message||'')?'El servidor no aceptó el usuario o la contraseña.':'Error: '+(e.message||'sin conexión'),true)});
+ c.on('offline',()=>{if(mq.c===c)mqNet('Sin conexión con el servidor. Reintentando…',true)});
+ c.on('message',(topic,buf)=>{
+  if(mq.c!==c)return;const m=topic.split('/'),rb=store.robots.find(x=>x.id===m[2]);if(!rb)return;
+  let d;try{d=JSON.parse(buf.toString())}catch(e){return}if(!d||typeof d!=='object')return;
+  const r=rState(rb.id);
+  if(m[3]==='online'){r.online=!!d.on;if(!r.online)r.last=r.last||0;addLog(r,r.online?'ge':'er',r.online?'se conectó':'se desconectó')}
+  else if(m[3]==='estado'){r.online=true;r.last=now();if(d.hb!=null)r.hb=+d.hb||0;if(d.state)r.state=String(d.state).slice(0,12);if(d.gesture)r.gesture=String(d.gesture).slice(0,20);
+   if(EMOS.includes(d.emotion))r.emotion=d.emotion;r.cuerpo=d.cuerpo!==false;if(Array.isArray(d.servos)&&d.servos.length===4)r.servos=d.servos.map(v=>+v||0)}
+  else if(m[3]==='evento'&&d.event){addLog(r,'ev',`${String(d.event).slice(0,12)} · ${String(d.where||d.estado||d.fase||d.que||d.id||'').slice(0,12)}`)}
+  if(['estado','memoria','config'].includes(m[3]))vdMqtt(rb.id,m[3],d);
+  if(view==='robots')paintRobot(rb);
+ });
+}
+$('mqGo').addEventListener('click',()=>{store.mq={url:fixUrl($('mqUrl').value),user:$('mqUser').value.trim(),pass:$('mqPass').value};$('mqUrl').value=store.mq.url;save();mqStart()});
+function animLoop(){
+ const t=now();
+ store.robots.forEach(rb=>{const r=R[rb.id];if(!r||!r.anim||!r.robo)return;
+  const tt=t-r.anim.t0,s=poseAt(r.anim.g,tt);r.servos=s.a;r.state=s.phase;r.robo.set(s.a,r.emotion,s.vib);
+  if(s.done){if(r.anim.g.nombre!=='reposo')addLog(r,'ge',`ACK ${r.anim.g.nombre} (terminó)`);r.anim=null;r.state='REPOSO';r.gesture='reposo';paintRobot(rb)}});
+ requestAnimationFrame(animLoop);
+}
+requestAnimationFrame(animLoop);
+setInterval(()=>{
+ if(store.modo==='demo')tickDemo();
+ else store.robots.forEach(rb=>{const r=rState(rb.id);if(r.online&&r.last&&now()-r.last>10000)r.online=false});
+ if(view==='robots')store.robots.forEach(paintRobot);
+},500);
+
+/* ================= VIDA DE JULI (doc A14, vida-juli/PROTOCOLO-VIDA.md) ================= */
+const VD_DEF=id=>({v:1,ts:0,pareja:id==='juli'?'papa':'juli',modo:'auto',modo_fecha:'',
+ clases:{desde:'03-01',hasta:'12-12'},
+ perfiles:{mascota:{despierta:'09:30',duerme:'22:30',aburre:3},
+           estudio:{despierta:'07:00',duerme:'21:30',aburre:10,estudio_ini:'16:00',estudio_fin:'18:00'}},
+ pomodoro:{foco:25,pausa:5},
+ recordatorios:[
+  {id:1,txt:'¡Hora de tomar agua!',cada:90,desde:'10:00',hasta:'20:00',dias:'LMXJVSD',modos:'me',on:true},
+  {id:2,txt:'¿Empezamos la tarea?',hora:'16:00',dias:'LMXJV',modos:'e',on:true},
+  {id:3,txt:'¿Preparamos la mochila para mañana?',hora:'21:00',dias:'DLMXJ',modos:'e',on:true}],
+ sonidos:true});
+store.vida=store.vida||{};
+let vdId=store.vdId||'juli';
+const vdCfg=()=>store.vida[vdId]||(store.vida[vdId]=VD_DEF(vdId));
+const VL={}; // lo último que dijo cada robot (estado y memoria)
+const vdLive=id=>VL[id]||(VL[id]={});
+const DIAS='DLMXJVS'; // getDay(): 0 = domingo
+const min=h=>{const [a,b]=String(h||'0:0').split(':');return(+a||0)*60+(+b||0)};
+const md=d=>String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function enClases(c,d){const x=md(d),a=c.clases.desde,b=c.clases.hasta;return a<=b?(x>=a&&x<=b):(x>=a||x<=b)}
+function modoCalendario(c,d){const w=d.getDay();return enClases(c,d)&&w>=1&&w<=5?'estudio':'mascota'}
+function modoDe(c,d){
+ if(c.modo==='auto'||!c.modo_fecha)return modoCalendario(c,d);
+ // a mano: dura hasta que el calendario cambie de modo
+ const f=new Date(c.modo_fecha+'T12:00:00');let base=modoCalendario(c,f);
+ for(let t=new Date(f);t<=d;t.setDate(t.getDate()+1)){if(modoCalendario(c,t)!==base)return modoCalendario(c,d)}
+ return c.modo;
+}
+// Horario de un día: despierta con el perfil de hoy, duerme con el de mañana.
+function horario(c,d){
+ const hoy=modoDe(c,d),man=new Date(d);man.setDate(d.getDate()+1);
+ const ph=c.perfiles[hoy],pm=c.perfiles[modoDe(c,man)];
+ return{modo:hoy,desp:min(ph.despierta),duer:min(pm.duerme),est:hoy==='estudio'?[min(ph.estudio_ini),min(ph.estudio_fin)]:null};
+}
+function recsDelDia(c,d,h){
+ const letra=DIAS[d.getDay()],out=[];
+ c.recordatorios.forEach(r=>{if(!r.on||!r.dias.includes(letra)||!r.modos.includes(h.modo[0]))return;
+  if(r.hora)out.push({m:min(r.hora),r});
+  else if(r.cada>0)for(let m=min(r.desde);m<=min(r.hasta);m+=+r.cada)out.push({m,r});});
+ return out.filter(x=>x.m>=h.desp&&x.m<h.duer).sort((a,b)=>a.m-b.m);
+}
+const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+
+function vdRender(){
+ const c=vdCfg(),d=new Date(),h=horario(c,d);
+ $('vdRobot').innerHTML=store.robots.map(rb=>`<button data-r="${rb.id}" class="${rb.id===vdId?'on':''}">${esc(rb.nombre)}</button>`).join('');
+ $('vdHoy').textContent=h.modo==='estudio'?'Estudio':'Mascota';$('vdHoy').className='modo-big '+h.modo;
+ const rs=recsDelDia(c,d,h);
+ $('vdHoyTxt').textContent=`Despierta a las ${hm(h.desp)} y se duerme a las ${hm(h.duer%1440)}`+(h.est?`; estudio de ${hm(h.est[0])} a ${hm(h.est[1])}`:'')+`. ${rs.length} recordatorio${rs.length===1?'':'s'} hoy.`;
+ // barra del día
+ const segs=[];const pct=m=>m/1440*100;
+ const add=(a,b,k)=>{if(b>a)segs.push(`<i class="${k}" style="width:${pct(b-a)}%"></i>`)};
+ const duer=Math.min(h.duer,1440);
+ if(h.est){add(0,h.desp,'z');add(h.desp,h.est[0],'d');add(h.est[0],h.est[1],'e');add(h.est[1],duer,'d');add(duer,1440,'z')}
+ else{add(0,h.desp,'z');add(h.desp,duer,'d');add(duer,1440,'z')}
+ const ticks=rs.map(x=>`<span class="tick" style="left:${pct(x.m)}%" title="${hm(x.m)} ${esc(x.r.txt)}"></span>`).join('');
+ $('vdDay').innerHTML=segs.join('')+ticks+`<span class="now" style="left:${pct(d.getHours()*60+d.getMinutes())}%" title="ahora"></span>`;
+ // modo
+ document.querySelectorAll('[data-modo]').forEach(b=>b.classList.toggle('on',b.dataset.modo===c.modo));
+ $('vdModoNota').textContent=c.modo==='auto'?'Juli cambia sola según las fechas de clases.':`Puesto a mano el ${c.modo_fecha||'—'}: dura hasta el próximo cambio del calendario.`;
+ $('vdDesde').value=d.getFullYear()+'-'+c.clases.desde;$('vdHasta').value=d.getFullYear()+'-'+c.clases.hasta;
+ document.querySelectorAll('#vVida [data-p]').forEach(i=>{const [p,k]=i.dataset.p.split('.');i.value=c.perfiles[p][k]});
+ $('vdFoco').value=c.pomodoro.foco;$('vdPausa').value=c.pomodoro.pausa;
+ $('vdMsgT').textContent=`Mensaje para ${(store.robots.find(r=>r.id===vdId)||{}).nombre||vdId}`;
+ vdRenderRecs();vdRenderLive();
+}
+function vdRenderRecs(){
+ const c=vdCfg();$('vdRecN').textContent=`${c.recordatorios.length} de 10`;$('vdRecAdd').disabled=c.recordatorios.length>=10;
+ $('vdRecs').innerHTML=c.recordatorios.map((r,i)=>`<div class="rec ${r.on?'':'off'}" data-i="${i}">
+  <div class="top"><label class="hold"><input type="checkbox" data-k="on" ${r.on?'checked':''}>activo</label>
+   <input type="text" data-k="txt" maxlength="80" value="${esc(r.txt)}" aria-label="Qué dice Juli"></div>
+  <div class="row">
+   <select data-k="tipo" aria-label="Cuándo"><option value="hora" ${r.hora?'selected':''}>A una hora</option><option value="cada" ${r.hora?'':'selected'}>Cada cierto tiempo</option></select>
+   ${r.hora?`<input type="time" data-k="hora" value="${r.hora}" aria-label="Hora">`:
+    `<label class="row small soft">cada<input type="number" min="15" max="480" step="5" data-k="cada" value="${r.cada}" style="width:5.5em">min, de<input type="time" data-k="desde" value="${r.desde}">a<input type="time" data-k="hasta" value="${r.hasta}"></label>`}
+  </div>
+  <div class="row" style="justify-content:space-between">
+   <div class="dias">${'LMXJVSD'.split('').map(l=>`<label title="${{L:'lunes',M:'martes',X:'miércoles',J:'jueves',V:'viernes',S:'sábado',D:'domingo'}[l]}"><input type="checkbox" data-dia="${l}" ${r.dias.includes(l)?'checked':''}>${l}</label>`).join('')}</div>
+   <div class="row">
+    <label class="hold"><input type="checkbox" data-modo-r="m" ${r.modos.includes('m')?'checked':''}>Mascota</label>
+    <label class="hold"><input type="checkbox" data-modo-r="e" ${r.modos.includes('e')?'checked':''}>Estudio</label>
+    <button class="btn" data-act="probar">Probar</button><button class="btn warn" data-act="borrar" aria-label="Borrar recordatorio">Borrar</button>
+   </div>
+  </div></div>`).join('')||'<p class="soft small" style="margin:0">Sin recordatorios.</p>';
+}
+function vdRenderLive(){
+ const L=vdLive(vdId),demo=store.modo==='demo';
+ const bar=(b,n,v)=>{$(b).style.width=(v??0)+'%';$(n).textContent=v==null?'—':Math.round(v)};
+ bar('vdAle','vdAleN',L.alegria);bar('vdEne','vdEneN',L.energia);
+ const F={despierta:'despierta',estudio:'en horario de estudio',pomodoro:'en un pomodoro',pausa:'en la pausa del pomodoro',dormida:'durmiendo'};
+ let fase=L.fase?F[L.fase]||L.fase:'—';
+ if(L.pomo&&L.pomo.fin){const s=Math.max(0,Math.round(L.pomo.fin-Date.now()/1000));fase+=` · quedan ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}
+ $('vdFase').textContent=fase+(demo&&L.fase?' (demo)':'');
+ $('vdPomos').textContent=L.pomos_hoy??'—';$('vdPend').textContent=L.msj_pend??'—';
+ if(L.notas){$('vdMem').innerHTML=L.notas.length?L.notas.map(n=>`<li><span>${esc(n.t)}<small>anotado ${esc(n.f||'')}${n.p?` · pregunta el ${esc(n.p)}`:''}</small></span><button class="btn warn" data-mem="${+n.id}" aria-label="Borrar nota">Borrar</button></li>`).join(''):'<li class="soft small" style="display:block">Juli no tiene notas guardadas.</li>'}
+}
+// Enviar una orden por MQTT (o simularla en demo)
+function vdOrden(msg,ok){
+ const id=vdId;
+ if(store.modo==='demo'){vdDemo(id,msg);toast((ok||'Enviado')+' (demo)');vdRenderLive();return}
+ if(!mq.c||!mq.c.connected){toast('Sin conexión: conecta el servidor en «Mis robots»');return}
+ mq.c.publish(T(id,'orden'),JSON.stringify(msg),{qos:1},e=>toast(e?'No se pudo enviar':(ok||'Enviado')));
+}
+function vdEnviarConfig(){
+ const c=vdCfg();c.ts=Math.floor(Date.now()/1000);save();
+ if(store.modo==='demo'){toast('Guardado (demo: no hay robot)');return}
+ if(!mq.c||!mq.c.connected){toast('Guardado aquí. Conecta el servidor en «Mis robots» para enviarlo');return}
+ mq.c.publish(T(vdId,'config'),JSON.stringify(c),{qos:1,retain:true},e=>toast(e?'No se pudo enviar':'Enviado al robot'));
+}
+// Demo: un robot de mentira que responde parecido al de verdad
+function vdDemo(id,m){
+ const L=vdLive(id);
+ if(!L.notas)L.notas=[{id:1,t:'Le encantan los delfines (ejemplo)',f:'2026-12-10'},{id:2,t:'Va al paseo de curso (ejemplo)',f:'2026-12-12',p:'2026-12-15'}];
+ if(m.cmd==='mem_borrar')L.notas=L.notas.filter(n=>n.id!==m.id);
+ if(m.cmd==='mem_borrar_todo')L.notas=[];
+ if(m.cmd==='animo_reiniciar'){L.alegria=70;L.energia=70}
+ if(m.cmd==='pomodoro'&&m.accion==='iniciar'){L.fase='pomodoro';L.pomo={tipo:'foco',fin:Date.now()/1000+(m.foco||25)*60}}
+ if(m.cmd==='pomodoro'&&m.accion==='parar'){L.fase='despierta';delete L.pomo}
+ if(m.cmd==='mensaje')L.msj_pend=(L.msj_pend||0)+1;
+}
+function vdDemoTick(){
+ if(store.modo!=='demo')return;
+ store.robots.forEach(rb=>{const L=vdLive(rb.id),c=store.vida[rb.id]||VD_DEF(rb.id),d=new Date(),h=horario(c,d),m=d.getHours()*60+d.getMinutes();
+  if(L.alegria==null){L.alegria=72;L.energia=64;L.pomos_hoy=1;L.msj_pend=0}
+  L.alegria=Math.max(20,Math.min(100,L.alegria+(Math.random()-.5)*1.2));
+  if(L.pomo&&L.pomo.fin<Date.now()/1000){delete L.pomo;L.pomos_hoy++}
+  if(L.msj_pend&&Math.random()<.05)L.msj_pend--;
+  if(!L.pomo)L.fase=(m<h.desp||m>=h.duer)?'dormida':(h.est&&m>=h.est[0]&&m<h.est[1])?'estudio':'despierta';
+ });
+}
+// --- eventos de la vista ---
+$('vdRobot').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;vdId=store.vdId=b.dataset.r;save();vdRender()});
+document.querySelectorAll('[data-modo]').forEach(b=>b.addEventListener('click',()=>{const c=vdCfg();c.modo=b.dataset.modo;
+ const d=new Date();c.modo_fecha=c.modo==='auto'?'':`${d.getFullYear()}-${md(d)}`;save();vdRender();
+ if(c.modo!=='auto')vdOrden({cmd:'modo',v:c.modo},'Modo cambiado');else vdOrden({cmd:'modo',v:'auto'},'Vuelve al calendario')}));
+['vdDesde','vdHasta'].forEach(k=>$(k).addEventListener('change',e=>{const v=e.target.value.slice(5);if(!/^\d\d-\d\d$/.test(v))return;vdCfg().clases[k==='vdDesde'?'desde':'hasta']=v;save();vdRender()}));
+document.querySelectorAll('#vVida [data-p]').forEach(i=>i.addEventListener('change',()=>{const [p,k]=i.dataset.p.split('.');let v=i.value;
+ if(k==='aburre')v=Math.max(1,Math.min(60,Math.round(+v||3)));if(!v)return;vdCfg().perfiles[p][k]=v;save();vdRender()}));
+$('vdFoco').addEventListener('change',e=>{vdCfg().pomodoro.foco=Math.max(5,Math.min(60,+e.target.value||25));save();vdRender()});
+$('vdPausa').addEventListener('change',e=>{vdCfg().pomodoro.pausa=Math.max(1,Math.min(30,+e.target.value||5));save();vdRender()});
+$('vdPomoGo').addEventListener('click',()=>{const p=vdCfg().pomodoro;vdOrden({cmd:'pomodoro',accion:'iniciar',foco:p.foco,pausa:p.pausa},'Pomodoro iniciado')});
+$('vdPomoStop').addEventListener('click',()=>vdOrden({cmd:'pomodoro',accion:'parar'},'Pomodoro parado'));
+$('vdRecAdd').addEventListener('click',()=>{const c=vdCfg();if(c.recordatorios.length>=10)return;
+ c.recordatorios.push({id:Math.max(0,...c.recordatorios.map(r=>r.id))+1,txt:'',hora:'18:00',dias:'LMXJVSD',modos:'me',on:true});save();vdRender();
+ const ins=$('vdRecs').querySelectorAll('input[data-k=txt]');ins[ins.length-1].focus()});
+$('vdRecs').addEventListener('change',e=>{const box=e.target.closest('[data-i]');if(!box)return;const r=vdCfg().recordatorios[+box.dataset.i],t=e.target;
+ if(t.dataset.k==='on')r.on=t.checked;
+ else if(t.dataset.k==='txt')r.txt=t.value.trim().slice(0,80);
+ else if(t.dataset.k==='tipo'){if(t.value==='hora'){r.hora=r.desde||'18:00';delete r.cada;delete r.desde;delete r.hasta}else{r.cada=90;r.desde='10:00';r.hasta='20:00';delete r.hora}}
+ else if(t.dataset.k==='cada')r.cada=Math.max(15,Math.min(480,+t.value||90));
+ else if(t.dataset.k)r[t.dataset.k]=t.value;
+ else if(t.dataset.dia)r.dias='LMXJVSD'.split('').filter(l=>box.querySelector(`[data-dia=${l}]`).checked).join('');
+ else if(t.dataset.modoR)r.modos=['m','e'].filter(l=>box.querySelector(`[data-modo-r=${l}]`).checked).join('');
+ save();vdRender()});
+$('vdRecs').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const i=+b.closest('[data-i]').dataset.i,c=vdCfg(),r=c.recordatorios[i];
+ if(b.dataset.act==='borrar'){c.recordatorios.splice(i,1);save();vdRender()}
+ else vdOrden({cmd:'recordatorio_probar',id:r.id},'Probando recordatorio (envía la config antes si es nuevo)')});
+$('vdMsg').addEventListener('input',e=>$('vdMsgN').textContent=e.target.value.length+'/200');
+$('vdMsgGo').addEventListener('click',()=>{const t=$('vdMsg').value.trim();if(!t){$('vdMsg').focus();return}
+ vdOrden({cmd:'mensaje',de:vdCfg().pareja,texto:t.slice(0,200)},'Mensaje enviado');$('vdMsg').value='';$('vdMsgN').textContent='0/200'});
+$('vdMiss').addEventListener('click',()=>vdOrden({cmd:'te_extrano',de:vdCfg().pareja},'«Te extraño» enviado'));
+$('vdAnimo0').addEventListener('click',()=>vdOrden({cmd:'animo_reiniciar'},'Ánimo reiniciado'));
+$('vdMemVer').addEventListener('click',()=>vdOrden({cmd:'mem_listar'},'Pidiendo las notas…'));
+let memAllT=0;
+$('vdMemAll').addEventListener('click',e=>{const b=e.currentTarget;
+ if(!memAllT){b.textContent='¿Seguro? Toca otra vez';memAllT=setTimeout(()=>{memAllT=0;b.textContent='Borrar todas'},3000);return}
+ clearTimeout(memAllT);memAllT=0;b.textContent='Borrar todas';vdOrden({cmd:'mem_borrar_todo'},'Notas borradas')});
+$('vdMem').addEventListener('click',e=>{const b=e.target.closest('[data-mem]');if(b)vdOrden({cmd:'mem_borrar',id:+b.dataset.mem},'Nota borrada')});
+$('vdReset').addEventListener('click',()=>{store.vida[vdId]=VD_DEF(vdId);save();vdRender();toast('Valores por defecto (falta «Enviar al robot»)')});
+$('vdSend').addEventListener('click',vdEnviarConfig);
+// Mensajes MQTT que interesan a esta vista (los llama el cliente de «Mis robots»)
+function vdMqtt(id,kind,d){
+ const L=vdLive(id);
+ if(kind==='estado'){['modo','fase','alegria','energia','pomo','pomos_hoy','msj_pend'].forEach(k=>{if(d[k]!==undefined)L[k]=d[k]});if(!d.pomo)delete L.pomo}
+ else if(kind==='memoria'){if(Array.isArray(d.notas))L.notas=d.notas.slice(0,30).map(n=>({id:+n.id,t:String(n.t||'').slice(0,100),f:String(n.f||'').slice(0,10),p:n.p?String(n.p).slice(0,10):''}));
+  if(d.animo){L.alegria=d.animo.alegria;L.energia=d.animo.energia}if(d.pomos_hoy!=null)L.pomos_hoy=d.pomos_hoy}
+ else if(kind==='config'&&!store.vida[id]){store.vida[id]=Object.assign(VD_DEF(id),d);save()}  // la primera vez, toma la que ya está en el servidor
+ if(view==='vida'&&id===vdId)vdRenderLive();
+}
+setInterval(()=>{vdDemoTick();if(view==='vida')vdRenderLive()},1000);
+setInterval(()=>{if(view==='vida')vdRender()},60000);
+
+/* ---------- vistas ---------- */
+let view='animar';
+function route(){
+ view=location.hash==='#robots'?'robots':location.hash==='#vida'?'vida':'animar';
+ $('vAnimar').hidden=view!=='animar';$('vRobots').hidden=view!=='robots';$('vVida').hidden=view!=='vida';
+ [['tA','animar'],['tR','robots'],['tV','vida']].forEach(([t,v])=>{if(view===v)$(t).setAttribute('aria-current','page');else $(t).removeAttribute('aria-current')});
+ if(view==='robots')renderRobots();
+ if(view==='vida')vdRender();
+}
+addEventListener('hashchange',route);
+
+renderRobots();
+route();
+renderAll();
+if(store.modo==='real')mqStart();
+}
+</script>
+<footer style="text-align:center;font-size:14px;opacity:.85;padding:18px 12px 28px">Más de Juli: <a href="https://julcesfpv.github.io/ajedrez-juli-/" style="color:#22d3ee">Ajedrez con Juli</a> · <b>Panel de Juli</b> · <a href="https://julcesfpv.github.io/ajedrez-juli-/ojos/" style="color:#22d3ee">Ojos de Juli</a></footer>
+</body>
+</html>
