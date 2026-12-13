@@ -12,6 +12,11 @@ App web de ajedrez para que Julieta juegue contra Juli desde el iPhone. Todo est
 - Tocar pieza → puntos en las casillas posibles. Deshacer, Pista, Nueva partida (elegir color y nivel). La partida se guarda sola en el navegador.
 - Cara de Juli con los nombres de emoción de Xiaozhi (happy, thinking, shocked, surprised, winking, loving, sleepy…). Ejemplos: piensa mientras busca jugada, se asusta si pierde la reina, guiña al dar jaque, se duerme tras 1 minuto sin jugar.
 
+## Versión 3 (13-dic-2026)
+- **Sonidos** sintetizados con Web Audio, sin archivos: al mover, capturar, dar jaque, enrocar, coronar, ganar, perder y empatar. Se apagan en Ajustes → Sonido y voz.
+- **Voz del iPhone** (Web Speech API, sin servidor): los robots dicen sus comentarios en voz alta. Se usa la voz en español que haya, en este orden: es-CL, es-MX, es-US, es-419, es-ES. Juli habla más agudo y el Robot de papá más grave, cada uno con sus propias frases (las del robot de papá son más «robóticas»: «¡Error 404: reina no encontrada!»). Se apaga en Ajustes, y hay un botón «Probar voces». En iOS el audio empieza después del primer toque, y el interruptor de silencio del costado puede callarlo.
+- **Tablero**: colores Juli, Madera o Noche, y piezas Dibujadas (SVG propias dentro de la página) o Clásicas (Unicode).
+
 ## Juego en línea: lo que tienes que crear
 El enlace de Claude no deja que la página se conecte a otros servidores, así que el juego en línea solo funciona en la app instalada (pasos de abajo).
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Ajedrez con Juli</title>
-<meta name="claude:search" content="Juego de ajedrez para el celular contra robots osito (Juli y el robot de papá) o contra otra persona en línea desde otra casa con un código de sala. Tablero que se toca para mover, niveles, pistas y deshacer; la cara del robot cambia de emoción según la partida. Estilo negro, blanco y cian, pensado para niños.">
+<meta name="claude:search" content="Juego de ajedrez para el celular contra robots osito (Juli y el robot de papá) o contra otra persona en línea desde otra casa con un código de sala. Tablero que se toca para mover, con sonidos, voz de los robots, temas de tablero, niveles, pistas y deshacer; la cara del robot cambia de emoción según la partida. Estilo negro, blanco y cian, pensado para niños.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -46,6 +46,15 @@ h1 span{color:var(--cyan)}
 .board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;width:100%;border-radius:14px;overflow:hidden;border:5px solid #fff;container-type:inline-size;box-shadow:0 0 0 2px var(--cyan-d),0 14px 40px rgba(0,0,0,.5)}
 .sq{position:relative;border:0;margin:0;padding:0;display:grid;place-items:center;aspect-ratio:1;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-size:10.6cqw;line-height:1}
 .lt{background:var(--lt)}.dk{background:var(--dk)}
+body[data-board=madera]{--lt:#f0d9b5;--dk:#b58863}
+body[data-board=noche]{--lt:#d5dcea;--dk:#6c7aa0}
+.pcs{display:block;width:90%;height:90%;position:relative;z-index:1;overflow:visible}
+.caps .pcs{display:inline-block;width:20px;height:20px}
+.promo .pcs{width:78%;height:78%}
+.big .pcs{display:inline-block;width:84px;height:84px}
+.seg .pcs{display:inline-block;width:30px;height:30px;vertical-align:middle}
+.pcs.pop{animation:pops .25s ease-out}
+@keyframes pops{from{transform:scale(.7)}to{transform:scale(1)}}
 .last.lt{background:#fff1a8}.last.dk{background:#e6cf55}
 .sel{background:var(--yellow)!important}
 .hint{box-shadow:inset 0 0 0 4px #7c3aed}
@@ -206,6 +215,16 @@ input[type=text],input[type=password]{width:100%;font:500 17px "Baloo 2",sans-se
 <div class="sheet" id="sSet" hidden>
  <div class="card" role="dialog" aria-modal="true" aria-labelledby="hSet">
   <h2 id="hSet">Ajustes</h2>
+  <h3>Sonido y voz</h3>
+  <div class="switch"><span>Sonidos al mover</span><button id="tSnd" aria-pressed="true" aria-label="Sonidos al mover"></button></div>
+  <div class="switch"><span>Los robots hablan en voz alta</span><button id="tVoz" aria-pressed="true" aria-label="Los robots hablan en voz alta"></button></div>
+  <div class="row"><button class="btn" id="vTest">Probar voces</button></div>
+  <p class="small">En el iPhone el sonido empieza después del primer toque en la pantalla. Si no oyes nada, revisa que el interruptor de silencio del costado esté apagado y sube el volumen.</p>
+  <h3>Tablero</h3>
+  <label class="t">Colores</label>
+  <div class="seg" id="segBoard"><button data-v="juli">Juli</button><button data-v="madera">Madera</button><button data-v="noche">Noche</button></div>
+  <label class="t">Piezas</label>
+  <div class="seg" id="segPieces"><button data-v="svg" id="pvSvg">Dibujadas</button><button data-v="uni" id="pvUni">Clásicas</button></div>
   <h3>Robots</h3>
   <label class="t">Robot de esta casa</label>
   <div class="seg" id="segHome"><button data-v="juli">Juli</button><button data-v="papa" id="homePapa">Robot de papá</button></div>
@@ -382,12 +401,24 @@ const KEY='juli-ajedrez-v1',CFG='juli-ajedrez-cfg';
 const $=id=>document.getElementById(id);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const glyph=(p,cls='')=>`<span class="pc ${p<'a'?'w':'b'} ${cls}">${GLYPH[p.toLowerCase()]+VS}</span>`;
+const SVGP={
+ p:'<circle cx="50" cy="30" r="13"/><path d="M36 80Q37 56 45 46H55Q63 56 64 80Z"/>',
+ r:'<path d="M27 14H38V22H45V14H55V22H62V14H73V36H27Z"/><path d="M33 36H67L64 80H36Z"/><path class="d" d="M38 46H62" fill="none"/>',
+ b:'<circle cx="50" cy="12" r="5"/><path d="M50 17C66 28 66 46 58 56H42C34 46 34 28 50 17Z"/><path class="d" d="M49 28L57 40" fill="none"/><rect x="38" y="56" width="24" height="8" rx="3"/><path d="M41 64H59L65 80H35Z"/>',
+ n:'<path d="M68 82L70 60C72 40 64 22 50 18L46 9L41 20C33 24 25 34 21 46C19 53 24 57 31 54L41 48C43 55 38 61 32 67L30 82Z"/><circle class="e" cx="43" cy="31" r="3.5"/><path class="d" d="M58 26C64 34 66 46 64 58" fill="none"/>',
+ q:'<path d="M24 30L34 62H66L76 30L62 48L56 22L50 46L44 22L38 48Z"/><circle cx="24" cy="27" r="5"/><circle cx="44" cy="19" r="5"/><circle cx="56" cy="19" r="5"/><circle cx="76" cy="27" r="5"/><path d="M34 62H66L68 80H32Z"/>',
+ k:'<path d="M46 4H54V12H62V20H54V28H46V20H38V12H46Z"/><path d="M27 38Q50 24 73 38L66 64H34Z"/><rect x="32" y="64" width="36" height="8" rx="3"/><path d="M34 72H66L68 80H32Z"/>'};
+const glyph=(p,cls='',st=cfg.pieces)=>{
+ const w=p<'a',t=p.toLowerCase();
+ if(st==='uni')return`<span class="pc ${w?'w':'b'} ${cls}">${GLYPH[t]+VS}</span>`;
+ const fill=w?'#ffffff':'#1d252b',det=w?'#0b0f12':'#e8f6f8';
+ return`<svg class="pcs ${cls}" viewBox="0 0 100 100" aria-hidden="true"><g fill="${fill}" stroke="#0b0f12" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><style>.d{stroke:${det};stroke-width:3}.e{fill:${det};stroke:none}</style>${SVGP[t]}<rect x="24" y="80" width="52" height="11" rx="5"/></g></svg>`;
+};
 const ALPHA='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const rnd=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return[...a].map(x=>ALPHA[x%ALPHA.length]).join('')};
 
 /* ---------- Ajustes (se guardan solo en este teléfono) ---------- */
-let cfg={id:'',home:'juli',papaName:'Robot de papá',send:false,ip:{juli:'',papa:''},mq:{url:'',user:'',pass:'',name:''}};
+let cfg={id:'',sound:true,voice:true,board:'juli',pieces:'svg',home:'juli',papaName:'Robot de papá',send:false,ip:{juli:'',papa:''},mq:{url:'',user:'',pass:'',name:''}};
 try{const c=JSON.parse(localStorage.getItem(CFG)||'null');if(c)cfg={...cfg,...c,ip:{...cfg.ip,...c.ip},mq:{...cfg.mq,...c.mq}}}catch(e){}
 const saveCfg=()=>{try{localStorage.setItem(CFG,JSON.stringify(cfg))}catch(e){}};
 if(!cfg.id){cfg.id=rnd(10);saveCfg()}
@@ -456,7 +487,53 @@ function drawFace(emo,rid){
  </svg>`;
  $('who').textContent=rname(rid);
 }
-function say(rid,emo,text,ev){speaker=rid;drawFace(emo,rid);$('bubble').textContent=text;sendRobot(rid,emo,text,ev||'')}
+function say(rid,emo,text,ev){speaker=rid;drawFace(emo,rid);$('bubble').textContent=text;speak(rid,text,ev||'');sendRobot(rid,emo,text,ev||'')}
+
+/* ---------- Sonidos (sintetizados, sin archivos) ---------- */
+let AC=null;
+function ac(){try{if(!AC){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;AC=new A()}if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
+function tone(f,t0,d,type,v,f2){
+ const a=ac();if(!a)return;const t=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();
+ o.type=type||'triangle';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v||.2,t+.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+ o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.03);
+}
+const SND={
+ move:()=>tone(520,0,.09,'triangle',.25,360),
+ capture:()=>{tone(320,0,.13,'square',.1,170);tone(760,.05,.1,'triangle',.18,420)},
+ check:()=>{tone(880,0,.12,'square',.09);tone(660,.15,.18,'square',.09)},
+ castle:()=>{tone(520,0,.07,'triangle',.22);tone(640,.1,.08,'triangle',.22)},
+ promo:()=>[659,784,988].forEach((f,i)=>tone(f,i*.08,.15,'triangle',.18)),
+ win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.13,.25,'triangle',.2)),
+ lose:()=>[523,440,349,262].forEach((f,i)=>tone(f,i*.17,.28,'sine',.2)),
+ draw:()=>{tone(523,0,.2,'sine',.2);tone(523,.26,.3,'sine',.2)}};
+function sfx(k){if(cfg.sound&&SND[k])try{SND[k]()}catch(e){}}
+
+/* ---------- Voz del teléfono (Web Speech API) ---------- */
+let voices=[];
+function loadVoices(){try{voices=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang))}catch(e){}}
+const hasTTS='speechSynthesis' in window;
+if(hasTTS){loadVoices();try{speechSynthesis.addEventListener('voiceschanged',loadVoices)}catch(e){}}
+function pickVoice(rid){
+ const pref=['es-CL','es-MX','es-US','es-419','es-ES'];
+ const rank=v=>{const i=pref.findIndex(p=>v.lang.replace('_','-').toLowerCase().startsWith(p.toLowerCase()));return i<0?9:i};
+ const vs=[...voices].sort((a,b)=>rank(a)-rank(b));if(!vs.length)return null;
+ if(rid==='papa')return vs.find(v=>/jorge|diego|juan|carlos|pablo|eddy|reed|rocko|grandpa|male/i.test(v.name)&&!/female/i.test(v.name))||vs[1]||vs[0];
+ return vs.find(v=>/paulina|m[oó]nica|francisca|marisol|sabina|flo|sandy|shelley|female/i.test(v.name))||vs[0];
+}
+function speak(rid,text,ev){
+ if(!cfg.voice||!hasTTS||ev==='thinking'||!text)return;
+ try{
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text.replace(/…/g,'.').replace(/Zzz/g,'Zzzz'));
+  const v=pickVoice(rid);if(v){u.voice=v;u.lang=v.lang}else u.lang='es-CL';
+  u.pitch=rid==='papa'?.7:1.35;u.rate=rid==='papa'?.95:1.05;
+  speechSynthesis.speak(u);
+ }catch(e){}
+}
+let unlocked=false;
+function unlock(){ac();if(unlocked)return;unlocked=true;if(hasTTS)try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
+document.addEventListener('pointerdown',unlock,true);
 
 /* ---------- Robots de verdad (apagado hasta que llegue el hardware) ---------- */
 function setNet(t,c){const n=$('net');n.textContent=t;n.className='net '+(c||'')}
@@ -493,7 +570,8 @@ function comment(m){
  const rid=isRobot(seats[mover])?seats[mover]:(isRobot(seats[S.turn])?seats[S.turn]:homeSpeaker());
  const {c:side,role}=sideOf(rid);
  const cap=m.c?m.c.toLowerCase():null,pc=m.p.toLowerCase(),chk=inCheck(S),X=cap&&NAME[cap];
- const s=(e,t,ev)=>{say(rid,e,Array.isArray(t)?pick(t):t,ev);return true};
+ const P=rid==='papa';
+ const s=(e,t,ev,tp)=>{if(P&&tp)t=tp;say(rid,e,Array.isArray(t)?pick(t):t,ev);return true};
  if(over)return true;
  if(role==='tv'){
   const who=nameOf(mover);
@@ -504,17 +582,17 @@ function comment(m){
  }
  if(mover===side){
   if(role==='play'){
-   if(m.promo)return s('cool',`¡Mi peón se convirtió en ${NAME[m.promo]}!`,'promotion');
-   if(chk)return s('winking',['¡Jaque! Cuida a tu rey.','¡Jaque! ¿Qué vas a hacer ahora?'],'check_given');
-   if(cap&&VAL[cap]>=500)return s('laughing',`¡Ñam! Me comí tu ${X}.`,'capture_big');
-   if(cap)return s('happy',[`Me llevo tu ${X}.`,`¡Te gané un${cap==='q'||cap==='r'?'a':''} ${X}!`],'capture');
-   if(m.cs)return s('confident','Me enroqué. Mi rey ya está seguro.','castle');
-   return s('neutral',`Muevo mi ${NAME[pc]} a ${sqName(m.t)}.${isRobot(seats[S.turn])?'':' ¡Te toca!'}`,'move');
+   if(m.promo)return s('cool',`¡Mi peón se convirtió en ${NAME[m.promo]}!`,'promotion',`¡Actualización instalada! Mi peón ahora es ${NAME[m.promo]}.`);
+   if(chk)return s('winking',['¡Jaque! Cuida a tu rey.','¡Jaque! ¿Qué vas a hacer ahora?'],'check_given',['¡Jaque! Bip bup, tu rey está en peligro.','¡Jaque! Lo calculé hace tres jugadas.']);
+   if(cap&&VAL[cap]>=500)return s('laughing',`¡Ñam! Me comí tu ${X}.`,'capture_big',`¡Pieza grande detectada y capturada: tu ${X}!`);
+   if(cap)return s('happy',[`Me llevo tu ${X}.`,`¡Te gané un${cap==='q'||cap==='r'?'a':''} ${X}!`],'capture',[`Captura completada: tu ${X}.`,`Bip. Tu ${X} ahora es mío.`]);
+   if(m.cs)return s('confident','Me enroqué. Mi rey ya está seguro.','castle','Enroque ejecutado. Rey protegido al cien por ciento.');
+   return s('neutral',`Muevo mi ${NAME[pc]} a ${sqName(m.t)}.${isRobot(seats[S.turn])?'':' ¡Te toca!'}`,'move',`${NAME[pc][0].toUpperCase()+NAME[pc].slice(1)} a ${sqName(m.t)}. Bip.${isRobot(seats[S.turn])?'':' Tu turno.'}`);
   }
   if(m.promo)return s('loving','¡Coronaste! ¡Qué bien!','promotion');
-  if(chk)return s('winking','¡Jaque! Muy bien jugado.','check_given');
-  if(cap&&VAL[cap]>=500)return s('laughing',`¡Sí! Le ganaste su ${X}.`,'capture_big');
-  if(cap)return s('happy',`¡Bien! Te comiste su ${X}.`,'capture');
+  if(chk)return s('winking','¡Jaque! Muy bien jugado.','check_given','¡Jaque! Así se hace, bip bup.');
+  if(cap&&VAL[cap]>=500)return s('laughing',`¡Sí! Le ganaste su ${X}.`,'capture_big',`¡Golpe crítico! Le quitaste su ${X}.`);
+  if(cap)return s('happy',`¡Bien! Te comiste su ${X}.`,'capture',`Captura confirmada: su ${X}. ¡Bien!`);
   if(m.cs)return s('confident','¡Buen enroque! Tu rey está seguro.','castle');
   if(seats[S.turn]==='remote')return s('neutral',[`Buena jugada. Ahora piensa ${nameOf(S.turn)}…`,`Listo. Esperemos a ${nameOf(S.turn)}.`],'move');
   return false;
@@ -522,15 +600,15 @@ function comment(m){
  // movió el rival del lado de este robot
  if(role==='play'){
   if(m.promo)return s('surprised',`¡Coronaste! Ahora tienes una ${NAME[m.promo]} nueva.`,'promotion');
-  if(cap==='q')return s('shocked','¡Noooo, mi reina!','lost_queen');
-  if(cap==='r')return s('shocked','¡Mi torre! Eso me dolió.','lost_big');
-  if(cap==='n'||cap==='b')return s('surprised',`¡Oh! Me ganaste un ${X}.`,'lost_piece');
-  if(cap==='p')return s('sad','Adiós, peoncito.','lost_pawn');
-  if(chk)return s('embarrassed','¡Uy, jaque! Tengo que salvar a mi rey.','check_received');
+  if(cap==='q')return s('shocked','¡Noooo, mi reina!','lost_queen','¡Error cuatrocientos cuatro: reina no encontrada!');
+  if(cap==='r')return s('shocked','¡Mi torre! Eso me dolió.','lost_big','¡Alerta! Perdí una torre.');
+  if(cap==='n'||cap==='b')return s('surprised',`¡Oh! Me ganaste un ${X}.`,'lost_piece',`Recalculando… perdí un ${X}.`);
+  if(cap==='p')return s('sad','Adiós, peoncito.','lost_pawn','Un peón menos. Sin problema.');
+  if(chk)return s('embarrassed','¡Uy, jaque! Tengo que salvar a mi rey.','check_received','¡Jaque! Activando modo defensa.');
   return false;
  }
  if(m.promo)return s('shocked','¡Uy! Coronó un peón. ¡Cuidado!','promotion');
- if(cap==='q')return s('shocked','¡Noooo, te comió la reina!','lost_queen');
+ if(cap==='q')return s('shocked','¡Noooo, te comió la reina!','lost_queen','¡Alerta roja! Te comieron la reina.');
  if(cap==='r')return s('shocked','¡Ay, perdiste una torre!','lost_big');
  if(cap==='n'||cap==='b')return s('surprised',`¡Uy! Te comió un ${X}.`,'lost_piece');
  if(cap==='p')return s('sad','Te comió un peón. No pasa nada, ¡seguimos!','lost_pawn');
@@ -574,6 +652,7 @@ function next(delay){
 }
 function applyMove(m){
  S=m.n;hist.push(S);mvs.push(m);sel=-1;hint=null;legalNow=legal(S);over=result();
+ sfx(inCheck(S)?'check':m.promo?'promo':m.c?'capture':m.cs?'castle':'move');
  render(true);save();
  return comment(m);
 }
@@ -604,13 +683,14 @@ function showEnd(){
   const w=o.win;icon=glyph(w==='w'?'K':'k');
   if(mine.length===1)title=w===mine[0]?'¡Ganaste!':`Ganó ${nameOf(w)}`;else title=`¡Ganó ${nameOf(w)}!`;
   if(role==='tv'){text=`Jaque mate. ¡Ganan las ${w==='w'?'blancas':'negras'}!`;emo='surprised'}
-  else if(role==='play'&&w===side){text='Jaque mate. ¡Gané yo! Pero jugaste muy bien. ¿Otra?';emo='laughing'}
-  else if(role==='play'){text='Jaque mate. ¡Me ganaste! ¿Me das la revancha?';emo='loving'}
+  else if(role==='play'&&w===side){text=rid==='papa'?'Jaque mate. Victoria para las máquinas. ¡Pero jugaste muy bien!':'Jaque mate. ¡Gané yo! Pero jugaste muy bien. ¿Otra?';emo='laughing'}
+  else if(role==='play'){text=rid==='papa'?'Jaque mate. Sistema derrotado. ¡Eres muy fuerte!':'Jaque mate. ¡Me ganaste! ¿Me das la revancha?';emo='loving'}
   else if(w===side){text='¡Jaque mate! ¡Ganaste! ¡Qué partidazo!';emo='loving'}
   else{text=`Esta vez ganó ${nameOf(w)}. ¡La próxima ganamos!`;emo='sad'}
   ev=w===side?'game_won':'game_lost';
  }else{icon=glyph('K')+glyph('k');title='¡Tablas!';text={stale:'Ahogado: el rey no puede moverse pero no está en jaque. Empate.',fifty:'Cincuenta jugadas sin capturas ni peones. Empate.',material:'No quedan piezas para dar mate. Empate.',rep:'La misma posición se repitió tres veces. Empate.'}[o.type];emo='relaxed';ev='draw'}
  $('endIcon').innerHTML=icon;$('hEnd').textContent=title;$('endText').textContent=text;
+ sfx(o.type!=='mate'?'draw':(mine.length===1?(o.win===mine[0]?'win':'lose'):'win'));
  say(rid,emo,text,ev);show('sEnd');render();
 }
 
@@ -792,7 +872,14 @@ function paintNew(){
  const ok=mqReady();$('oNeed').hidden=ok;$('oReady').hidden=!ok;$('oSettings').hidden=ok;
  const inRoom=mode==='online'&&net.state&&net.code;$('oRematchBox').hidden=!inRoom;$('oCur').textContent=net.code;
 }
+function paintPrefs(){
+ $('tSnd').setAttribute('aria-pressed',cfg.sound);$('tVoz').setAttribute('aria-pressed',cfg.voice);
+ for(const b of $('segBoard').children)b.setAttribute('aria-pressed',b.dataset.v===cfg.board);
+ for(const b of $('segPieces').children)b.setAttribute('aria-pressed',b.dataset.v===cfg.pieces);
+ $('pvSvg').innerHTML=glyph('N','','svg')+' Dibujadas';$('pvUni').innerHTML=glyph('N','','uni')+' Clásicas';
+}
 function openSet(){
+ paintPrefs();
  for(const b of $('segHome').children)b.setAttribute('aria-pressed',b.dataset.v===cfg.home);
  $('homePapa').textContent=cfg.papaName||'Robot de papá';
  $('papaName').value=cfg.papaName;$('rOn').setAttribute('aria-pressed',cfg.send);
@@ -873,6 +960,19 @@ $('mqTest').addEventListener('click',async()=>{
  setTimeout(()=>fin('No respondió. Si abriste la app desde Claude, prueba en la app instalada.','err'),9000);
 });
 for(const id of['sNew','sSet'])$(id).addEventListener('click',e=>{if(e.target.id===id)close(id)});
+
+$('tSnd').addEventListener('click',()=>{cfg.sound=!cfg.sound;saveCfg();paintPrefs();sfx('move')});
+$('tVoz').addEventListener('click',()=>{cfg.voice=!cfg.voice;saveCfg();paintPrefs();if(!cfg.voice&&hasTTS)try{speechSynthesis.cancel()}catch(e){}});
+$('vTest').addEventListener('click',()=>{
+ unlock();sfx('promo');
+ if(!hasTTS){setNet('Este navegador no tiene voz.','err');return}
+ const v=cfg.voice;cfg.voice=true;speak('juli','¡Hola! Soy Juli. ¿Jugamos ajedrez?','test');
+ setTimeout(()=>{speak2('papa',`Bip bup. Yo soy ${rname('papa')}. ¡Prepárate!`);cfg.voice=v},2600);
+});
+function speak2(rid,t){if(!speechSynthesis.speaking)speak(rid,t,'test');else setTimeout(()=>speak2(rid,t),300)}
+$('segBoard').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cfg.board=b.dataset.v;document.body.dataset.board=cfg.board;saveCfg();paintPrefs()}});
+$('segPieces').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cfg.pieces=b.dataset.v;saveCfg();paintPrefs();render()}});
+document.body.dataset.board=cfg.board;
 
 /* ---------- Arranque ---------- */
 setPosition([]);
