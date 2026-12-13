@@ -457,7 +457,7 @@ const EVENTOS=[
 /* ---------- Cara de Juli (la misma de la app de ajedrez) ---------- */
 const C='#22d3ee';
 const EYE={
- round:(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="10" ry="13" fill="${C}"/>`,
+ round:(x,y)=>`<rect x="${x-8}" y="${y-12}" width="16" height="24" rx="8" fill="${C}"/>`,
  arc:(x,y)=>`<path d="M${x-11} ${y+4}Q${x} ${y-12} ${x+11} ${y+4}" stroke="${C}" stroke-width="6" fill="none" stroke-linecap="round"/>`,
  big:(x,y)=>`<circle cx="${x}" cy="${y}" r="15" fill="${C}"/><circle cx="${x+5}" cy="${y-5}" r="4.5" fill="#fff"/>`,
  tiny:(x,y)=>`<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="${C}" stroke-width="4"/><circle cx="${x}" cy="${y}" r="4" fill="${C}"/>`,
@@ -504,27 +504,28 @@ const faceInner=e=>{const f=FACES[e]||FACES.neutral;return EYE[f[0]](74,94)+EYE[
 class Robo{
  constructor(host){
   host.innerHTML=`<svg viewBox="0 -22 240 322" role="img" aria-label="Robot Juli">
-   <ellipse cx="120" cy="290" rx="84" ry="8" fill="#000" opacity=".35"/>
-   <rect x="38" y="254" width="164" height="30" rx="15" fill="#fff" stroke="#0b0f12" stroke-width="4"/>
-   <path d="M50 271H190" stroke="${C}" stroke-width="3.5" stroke-linecap="round"/>
-   <rect x="107" y="148" width="26" height="24" rx="5" fill="#2a3238" stroke="#0b0f12" stroke-width="3"/>
-   <g data-r="armD"><rect x="-26" y="-10" width="28" height="80" rx="14" fill="#fff" stroke="#0b0f12" stroke-width="4"/><path d="M-18 8V38" stroke="${C}" stroke-width="3.2" stroke-linecap="round"/></g>
-   <g data-r="armI"><rect x="-2" y="-10" width="28" height="80" rx="14" fill="#fff" stroke="#0b0f12" stroke-width="4"/><path d="M18 8V38" stroke="${C}" stroke-width="3.2" stroke-linecap="round"/></g>
-   <circle cx="76" cy="182" r="9" fill="#2a3238" stroke="#0b0f12" stroke-width="3"/><circle cx="164" cy="182" r="9" fill="#2a3238" stroke="#0b0f12" stroke-width="3"/>
-   <path d="M80 182Q80 164 120 164Q160 164 160 182L165 222Q166 258 120 258Q74 258 75 222Z" fill="#fff" stroke="#0b0f12" stroke-width="4"/>
-   <path d="M96 166H144Q142 194 130 212Q120 224 110 212Q98 194 96 166Z" fill="#1f262c"/>
-   <path d="M120 207C109 199 111 189 120 195C129 189 131 199 120 207Z" fill="none" stroke="${C}" stroke-width="2.4" stroke-linejoin="round"/>
-   <circle cx="120" cy="234" r="2.2" fill="#0b0f12"/>
+   <defs><radialGradient id="jw" cx="36%" cy="28%" r="80%"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#eef2f3"/><stop offset="1" stop-color="#b4c0c4"/></radialGradient></defs>
+   <ellipse cx="120" cy="292" rx="86" ry="7" fill="#000" opacity=".35"/>
+   <rect x="36" y="252" width="168" height="32" rx="14" fill="url(#jw)" stroke="#aab6ba" stroke-width="1.2"/>
+   <ellipse cx="120" cy="256" rx="58" ry="5" fill="#1f262c"/>
+   <path d="M44 270H196" stroke="${C}" stroke-width="3" stroke-linecap="round" style="filter:drop-shadow(0 0 3px ${C})"/>
+   <rect x="108" y="150" width="24" height="22" rx="4" fill="#2a3238"/>
+   <g data-r="armD"><rect x="-27" y="-8" width="30" height="82" rx="15" fill="url(#jw)" stroke="#aab6ba" stroke-width="1.2"/><path d="M-20 10V40" stroke="${C}" stroke-width="2.6" stroke-linecap="round" style="filter:drop-shadow(0 0 2.5px ${C})"/></g>
+   <g data-r="armI"><rect x="-3" y="-8" width="30" height="82" rx="15" fill="url(#jw)" stroke="#aab6ba" stroke-width="1.2"/><path d="M20 10V40" stroke="${C}" stroke-width="2.6" stroke-linecap="round" style="filter:drop-shadow(0 0 2.5px ${C})"/></g>
+   <circle cx="77" cy="182" r="9" fill="#2a3238"/><circle cx="163" cy="182" r="9" fill="#2a3238"/>
+   <path d="M80 182Q80 164 120 164Q160 164 160 182L165 222Q166 258 120 258Q74 258 75 222Z" fill="url(#jw)" stroke="#aab6ba" stroke-width="1.2"/>
+   <path d="M96 165H144Q142 194 130 212Q120 224 110 212Q98 194 96 165Z" fill="#1f262c"/>
+   <path d="M120 207C109 199 111 189 120 195C129 189 131 199 120 207Z" fill="none" stroke="${C}" stroke-width="2.2" stroke-linejoin="round" style="filter:drop-shadow(0 0 2.5px ${C})"/>
+   <circle cx="120" cy="234" r="2" fill="#1f262c"/>
    <g data-r="head"><g transform="translate(20 0)">
-    <circle cx="50" cy="40" r="21" fill="#fff" stroke="#0b0f12" stroke-width="4"/><circle cx="47" cy="37" r="12" fill="#1f262c"/>
-    <circle cx="150" cy="40" r="21" fill="#fff" stroke="#0b0f12" stroke-width="4"/><circle cx="153" cy="37" r="12" fill="#1f262c"/>
-    <ellipse cx="25" cy="98" rx="9" ry="19" fill="#fff" stroke="#0b0f12" stroke-width="4"/><ellipse cx="23" cy="98" rx="4" ry="12" fill="#1f262c" stroke="${C}" stroke-width="2.5"/>
-    <ellipse cx="175" cy="98" rx="9" ry="19" fill="#fff" stroke="#0b0f12" stroke-width="4"/><ellipse cx="177" cy="98" rx="4" ry="12" fill="#1f262c" stroke="${C}" stroke-width="2.5"/>
-    <ellipse cx="100" cy="96" rx="76" ry="70" fill="#fff" stroke="#0b0f12" stroke-width="4"/>
-    
-    <circle cx="100" cy="99" r="60" fill="#eef2f4" stroke="#cfd8db" stroke-width="2"/>
-    <circle cx="100" cy="99" r="52" fill="#0b0f12"/>
-    <g data-r="face" style="filter:drop-shadow(0 0 2.5px #22d3ee)"></g>
+    <circle cx="50" cy="40" r="22" fill="url(#jw)"/><circle cx="47" cy="37" r="13" fill="#1f262c"/>
+    <circle cx="150" cy="40" r="22" fill="url(#jw)"/><circle cx="153" cy="37" r="13" fill="#1f262c"/>
+    <ellipse cx="100" cy="98" rx="76" ry="72" fill="url(#jw)" stroke="#aab6ba" stroke-width="1.2"/>
+    <ellipse cx="25" cy="100" rx="10" ry="20" fill="url(#jw)" stroke="#aab6ba" stroke-width="1"/><ellipse cx="23" cy="100" rx="4.5" ry="13" fill="#2a3238" stroke="${C}" stroke-width="2.5" style="filter:drop-shadow(0 0 2px ${C})"/>
+    <ellipse cx="175" cy="100" rx="10" ry="20" fill="url(#jw)" stroke="#aab6ba" stroke-width="1"/><ellipse cx="177" cy="100" rx="4.5" ry="13" fill="#2a3238" stroke="${C}" stroke-width="2.5" style="filter:drop-shadow(0 0 2px ${C})"/>
+    <circle cx="100" cy="101" r="60" fill="#e9eef0" stroke="#cdd6d9" stroke-width="1.5"/>
+    <circle cx="100" cy="101" r="53" fill="#050708"/>
+    <g data-r="face" style="filter:drop-shadow(0 0 3px #22d3ee)"></g>
    </g></g>
   </svg>`;
   this.svg=host.firstElementChild;

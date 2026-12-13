@@ -448,7 +448,7 @@ const net={client:null,code:'',color:'w',seq:0,state:null,peer:null,status:'off'
 /* ---------- Cara (nombres de emoción de Xiaozhi) ---------- */
 let C='#22d3ee';
 const EYE={
- round:(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="10" ry="13" fill="${C}"/>`,
+ round:(x,y)=>`<rect x="${x-8}" y="${y-12}" width="16" height="24" rx="8" fill="${C}"/>`,
  arc:(x,y)=>`<path d="M${x-11} ${y+4}Q${x} ${y-12} ${x+11} ${y+4}" stroke="${C}" stroke-width="6" fill="none" stroke-linecap="round"/>`,
  big:(x,y)=>`<circle cx="${x}" cy="${y}" r="15" fill="${C}"/><circle cx="${x+5}" cy="${y-5}" r="4.5" fill="#fff"/>`,
  tiny:(x,y)=>`<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="${C}" stroke-width="4"/><circle cx="${x}" cy="${y}" r="4" fill="${C}"/>`,
@@ -490,14 +490,14 @@ const FACES={
 function drawFace(emo,rid){
  C=ROBOT[rid].accent;const f=FACES[emo]||FACES.neutral;
  $('face').innerHTML=`<svg viewBox="0 0 200 175" role="img" aria-label="Cara de ${esc(rname(rid))}: ${emo}">
-  <circle cx="50" cy="40" r="21" fill="#fff" stroke="#0b0f12" stroke-width="4"/><circle cx="47" cy="37" r="12" fill="#1f262c"/>
-  <circle cx="150" cy="40" r="21" fill="#fff" stroke="#0b0f12" stroke-width="4"/><circle cx="153" cy="37" r="12" fill="#1f262c"/>
-  <ellipse cx="25" cy="98" rx="9" ry="19" fill="#fff" stroke="#0b0f12" stroke-width="4"/><ellipse cx="23" cy="98" rx="4" ry="12" fill="#1f262c" stroke="${C}" stroke-width="2.5"/>
-  <ellipse cx="175" cy="98" rx="9" ry="19" fill="#fff" stroke="#0b0f12" stroke-width="4"/><ellipse cx="177" cy="98" rx="4" ry="12" fill="#1f262c" stroke="${C}" stroke-width="2.5"/>
-  <ellipse cx="100" cy="96" rx="76" ry="70" fill="#fff" stroke="#0b0f12" stroke-width="4"/>
-  
-  <circle cx="100" cy="99" r="60" fill="#eef2f4" stroke="#cfd8db" stroke-width="2"/>
-  <circle cx="100" cy="99" r="52" fill="#0b0f12"/>
+  <defs><radialGradient id="jw" cx="36%" cy="28%" r="80%"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#eef2f3"/><stop offset="1" stop-color="#b4c0c4"/></radialGradient></defs>
+  <circle cx="50" cy="40" r="22" fill="url(#jw)"/><circle cx="47" cy="37" r="13" fill="#1f262c"/>
+  <circle cx="150" cy="40" r="22" fill="url(#jw)"/><circle cx="153" cy="37" r="13" fill="#1f262c"/>
+  <ellipse cx="100" cy="98" rx="76" ry="72" fill="url(#jw)" stroke="#aab6ba" stroke-width="1.2"/>
+  <ellipse cx="25" cy="100" rx="10" ry="20" fill="url(#jw)" stroke="#aab6ba" stroke-width="1"/><ellipse cx="23" cy="100" rx="4.5" ry="13" fill="#2a3238" stroke="${C}" stroke-width="2.5" style="filter:drop-shadow(0 0 2px ${C})"/>
+  <ellipse cx="175" cy="100" rx="10" ry="20" fill="url(#jw)" stroke="#aab6ba" stroke-width="1"/><ellipse cx="177" cy="100" rx="4.5" ry="13" fill="#2a3238" stroke="${C}" stroke-width="2.5" style="filter:drop-shadow(0 0 2px ${C})"/>
+  <circle cx="100" cy="101" r="60" fill="#e9eef0" stroke="#cdd6d9" stroke-width="1.5"/>
+  <circle cx="100" cy="101" r="53" fill="#050708"/>
   <g style="filter:drop-shadow(0 0 2.5px ${C})"><g id="eyes">${EYE[f[0]](74,94)}${EYE[f[1]](126,94)}</g>${MOUTH[f[2]]()}${(f[3]||'').split(' ').filter(Boolean).map(k=>EXTRA[k]()).join('')}</g>
  </svg>`;
  $('who').textContent=rname(rid);
