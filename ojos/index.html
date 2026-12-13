@@ -15,16 +15,9 @@ main{max-width:1180px;margin:0 auto;padding:24px max(16px,4vw) 48px;display:grid
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0 0 6px;font-weight:800}
 p{margin:0 0 14px;color:var(--dim);max-width:62ch}
-.osito{position:relative;width:100%;max-width:520px;padding:15% 9% 3%}
-.oreja{position:absolute;top:2%;width:30%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#dfe5e7 70%,#b9c4c8);box-shadow:0 10px 24px #0005}
-.oreja::after{content:"";position:absolute;inset:22%;border-radius:50%;background:#1f262c;box-shadow:inset 0 4px 10px #000}
-.oreja.i{left:6%}.oreja.d{right:6%}
-.disco{position:absolute;top:50%;width:9%;height:26%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#d2dadd);box-shadow:0 6px 14px #0004}
-.disco::after{content:"";position:absolute;inset:16% 22%;border-radius:50%;background:#2a3238;box-shadow:0 0 0 3px var(--cian),0 0 12px var(--cian)}
-.disco.i{left:3%}.disco.d{right:3%}
-.cabeza{position:relative;width:100%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff,#e6ebed 55%,#b7c3c7);padding:6%;box-shadow:0 30px 60px #0006,inset 0 -10px 30px #0002}
-.cabeza canvas{width:100%;height:100%;border-radius:50%;display:block;background:#000;box-shadow:0 0 0 6px #eef2f4,0 0 0 8px #cfd8db}
-.brillo{position:absolute;inset:6%;width:88%;height:88%;pointer-events:none}
+.osito{position:relative;width:100%;max-width:520px}
+.osito svg{display:block;width:100%;height:auto}
+.osito canvas{position:absolute;left:18.4%;top:22.13%;width:63.2%;height:auto;border-radius:50%;display:block;background:#000}
 .nota{font-size:14px;margin-top:12px}
 h2{font-size:20px;margin:22px 0 10px}
 .grid{display:flex;flex-wrap:wrap;gap:8px}
@@ -44,9 +37,19 @@ code{color:var(--cian);font-size:14px}
 <section>
 <h1>Ojos de Juli</h1>
 <p>La pantalla redonda de la cabeza a tamaño real (466 px), en la cabeza de osito del modelo final. Toca una emoción o una tarjeta.</p>
-<div class="osito"><span class="oreja i"></span><span class="oreja d"></span><span class="disco i"></span><span class="disco d"></span>
-<div class="cabeza"><canvas id="pantalla" width="466" height="466" aria-label="Pantalla de Juli"></canvas>
-<svg class="brillo" viewBox="0 0 466 466" aria-hidden="true"><path d="M120 120A160 160 0 0 1 200 70" stroke="#00ffff" stroke-width="7" fill="none" stroke-linecap="round" opacity=".85"/></svg></div></div>
+<div class="osito">
+<svg viewBox="0 0 500 470" aria-hidden="true">
+<defs><radialGradient id="bl" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#eef2f3"/><stop offset="1" stop-color="#bcc7cb"/></radialGradient></defs>
+<g fill="url(#bl)"><circle cx="112" cy="98" r="68"/><circle cx="388" cy="98" r="68"/></g>
+<circle cx="104" cy="90" r="44" fill="#1f262c"/><circle cx="396" cy="90" r="44" fill="#1f262c"/>
+<circle cx="250" cy="260" r="206" fill="url(#bl)"/>
+<g fill="url(#bl)"><ellipse cx="50" cy="268" rx="28" ry="62"/><ellipse cx="450" cy="268" rx="28" ry="62"/></g>
+<g fill="#2a3238" stroke="#00ffff" stroke-width="6"><ellipse cx="46" cy="268" rx="13" ry="44"/><ellipse cx="454" cy="268" rx="13" ry="44"/></g>
+<circle cx="250" cy="262" r="172" fill="#e9eef0" stroke="#d3dcdf" stroke-width="3"/>
+<circle cx="250" cy="262" r="160" fill="#000"/>
+</svg>
+<canvas id="pantalla" width="466" height="466" aria-label="Pantalla de Juli"></canvas>
+</div>
 <p class="nota">En la placa real el color y el brillo pueden verse distintos: es una AMOLED.</p>
 </section>
 <section>
@@ -64,7 +67,7 @@ code{color:var(--cian);font-size:14px}
 </main>
 <script>
 {
-const ESC=1.6,SEP=50,CIAN='#00ffff';
+const ESC=1.25,SEP=58,CIAN='#00ffff';
 // Misma tabla que ojos_juli.cc
 const C={
 neutral:[60,80,18,0,0,0,0,0,1,0,0,0,0,0,0],
@@ -110,7 +113,12 @@ function ojos(ap,t){
   const a=l<0?ap:ap*(1-.92*gu),e=(l<0?ei:1)*ESC;
   const w=an*e;let h=Math.max(6,al*e*a);const r=Math.min(ra*e,h/2,w/2);
   const ox=cx+l*SEP*ESC+dx*ESC,oy=cy+dy*ESC,x0=ox-w/2,y0=oy-h/2;
-  rect(x0,y0,w,h,r,CIAN);
+  g.shadowColor=CIAN;g.shadowBlur=22;
+  if(fe>.5&&a>.4){ // ojo feliz: arco ∩ como en el modelo final
+   g.strokeStyle=CIAN;g.lineWidth=w*.24;g.lineCap='round';g.beginPath();g.arc(ox,oy+h*.28,w*.42,Math.PI*1.12,Math.PI*1.88);g.stroke();
+   g.shadowBlur=0;if(la>.05){const k=(t%1.6)/1.6,lx=l<0?x0+w*.2:x0+w*.8,ly=oy+12*ESC+k*30*ESC,lr=6*ESC*la;circ(lx,ly,lr,CIAN);tri(lx-lr,ly,lx+lr,ly,lx,ly-lr*2.2,CIAN)}
+   continue}
+  rect(x0,y0,w,h,Math.min(w,h)*.5,CIAN);g.shadowBlur=0;
   const af=l<0?x0-3:x0+w+3,ad=l<0?x0+w+3:x0-3;
   if(fe>.05)circ(x0+w/2,y0+h+w*.35,w*.62*fe,'#000');
   if(tr>.05)tri(af,y0-3,ad,y0-3,af,y0+h*.6*tr,'#000');
@@ -119,9 +127,9 @@ function ojos(ap,t){
   if(la>.05){const k=(t%1.6)/1.6,lx=l<0?x0+w*.2:x0+w*.8,ly=y0+h+8*ESC+k*30*ESC,lr=6*ESC*la;circ(lx,ly,lr,CIAN);tri(lx-lr,ly,lx+lr,ly,lx,ly-lr*2.2,CIAN)}
  }
  const fx=cx+dx*ESC,fy=cy+Math.min(dy,8)*ESC*.6;
- if(RUBOR.has(emo))for(const l of[-1,1])rubor(fx+l*SEP*ESC*1.45,fy+62);
+ if(RUBOR.has(emo))for(const l of[-1,1])rubor(fx+l*SEP*ESC*1.5,fy+58);
  const hablar=document.getElementById('charla').checked?Math.max(0,Math.sin(t*11))*(.5+.5*Math.sin(t*3.7)):0;
- boca(emo,fx,fy+92,t,hablar);
+ boca(emo,fx,fy+84,t,hablar);g.shadowBlur=0;
 }
 // Boca y rubor (modelo final, ver diseno/NOTAS-cara.md). Aún no están en ojos_juli.cc.
 const BOCA={neutral:'sonrisa',happy:'sonrisa',laughing:'risa',funny:'risa',sad:'triste',crying:'triste',angry:'recta',loving:'sonrisa',embarrassed:'ondas',surprised:'o',shocked:'O',thinking:'recta',winking:'ladeada',cool:'ladeada',relaxed:'sonrisa',delicious:'gato',kissy:'o',confident:'sonrisa',sleepy:'recta',silly:'gato',confused:'ondas'};
@@ -129,7 +137,7 @@ const RUBOR=new Set(['happy','laughing','loving','embarrassed','kissy','deliciou
 function linea(pts,ancho){g.strokeStyle=CIAN;g.lineWidth=ancho;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(pts[0],pts[1]);
  for(let i=2;i<pts.length;i+=4)g.quadraticCurveTo(pts[i],pts[i+1],pts[i+2],pts[i+3]);g.stroke()}
 function boca(e,x,y,t,hablar){
- const L=9,w=26;
+ const L=8,w=24;g.shadowColor=CIAN;g.shadowBlur=14;
  if(hablar>.05){g.fillStyle=CIAN;g.beginPath();g.ellipse(x,y+4,w*.8,4+18*hablar,0,0,7);g.fill();return}
  switch(BOCA[e]||'sonrisa'){
   case'sonrisa':linea([x-w,y,x,y+24,x+w,y],L);break;
@@ -143,7 +151,7 @@ function boca(e,x,y,t,hablar){
   case'ondas':linea([x-32,y+8,x-24,y-2,x-16,y+8,x-8,y+18,x,y+8,x+8,y-2,x+16,y+8,x+24,y+18,x+32,y+8],7);break;
  }
 }
-function rubor(x,y){g.strokeStyle='#ffb3d1';g.lineWidth=5;g.lineCap='round';for(const d of[-13,0,13]){g.beginPath();g.moveTo(x+d-5,y+9);g.lineTo(x+d+5,y-9);g.stroke()}}
+function rubor(x,y){g.shadowBlur=0;g.strokeStyle='#ffb3d1';g.lineWidth=5;g.lineCap='round';for(const d of[-13,0,13]){g.beginPath();g.moveTo(x+d-5,y+9);g.lineTo(x+d+5,y-9);g.stroke()}}
 // Números "de reloj" (7 segmentos), como pantalla_juli.cc
 const SEG=[0b0111111,0b0000110,0b1011011,0b1001111,0b1100110,0b1101101,0b1111101,0b0000111,0b1111111,0b1101111];
 const anchoC=c=>c===':'||c==='.'?.4:c===' '?.5:1;
