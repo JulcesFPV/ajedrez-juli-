@@ -222,8 +222,8 @@ input[type=text],input[type=password]{width:100%;font:500 17px "Baloo 2",sans-se
   <div class="switch"><span>Sonidos al mover</span><button id="tSnd" aria-pressed="true" aria-label="Sonidos al mover"></button></div>
   <div class="switch"><span>Los robots hablan en voz alta</span><button id="tVoz" aria-pressed="true" aria-label="Los robots hablan en voz alta"></button></div>
   <label class="t" for="ttsUrl">Voz con IA (opcional)</label>
-  <p class="small" style="margin-top:0">Dirección de tu servidor de voz (Cloudflare Worker con Azure). Si está vacía o falla, se usa la voz del iPhone.</p>
-  <div class="row" style="margin-top:0;flex-wrap:nowrap"><input type="text" id="ttsUrl" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://juli-voz.tu-usuario.workers.dev"><button class="btn" id="ttsTest" style="flex:0 0 96px">Probar</button></div>
+  <p class="small" style="margin-top:0">Ya viene puesta la de la familia. Déjala vacía para usarla; si falla, se usa la voz del iPhone.</p>
+  <div class="row" style="margin-top:0;flex-wrap:nowrap"><input type="text" id="ttsUrl" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://juli-voz.cesar-fierro.workers.dev (ya viene puesta)"><button class="btn" id="ttsTest" style="flex:0 0 96px">Probar</button></div>
   <div class="net" id="ttsNet"></div>
   <label class="t" for="vJuli">Voz de Juli (voz del iPhone)</label>
   <div class="row" style="margin-top:0;flex-wrap:nowrap"><select id="vJuli"></select><button class="btn" id="vtJuli" style="flex:0 0 96px">Probar</button></div>
@@ -668,7 +668,8 @@ function fillVoices(){
 }
 /* ---------- Voz con IA (servidor propio con Azure); si falla, voz del iPhone ---------- */
 const aiBuf=new Map();let aiSrc=null,aiFails=0,aiOff=false;
-const ttsBase=()=>{const u=(cfg.tts||'').trim().replace(/\/+$/,'');return /^(https:\/\/[\w.-]+|http:\/\/localhost)(:\d+)?(\/[\w./-]*)?$/.test(u)?u:''};
+const TTS_DEFAULT='https://juli-voz.cesar-fierro.workers.dev';
+const ttsBase=()=>{const u=(cfg.tts||TTS_DEFAULT).trim().replace(/\/+$/,'');return /^(https:\/\/[\w.-]+|http:\/\/localhost)(:\d+)?(\/[\w./-]*)?$/.test(u)?u:''};
 async function aiAudio(rid,text){
  const k=rid+'|'+text;if(aiBuf.has(k))return aiBuf.get(k);
  const url=`${ttsBase()}/tts?v=${rid}&t=${encodeURIComponent(text)}`;
@@ -1114,7 +1115,7 @@ function paintPrefs(){
  $('pvSvg').innerHTML=glyph('N','','svg')+' Dibujadas';$('pvUni').innerHTML=glyph('N','','uni')+' Clásicas';
 }
 function openSet(){
- paintPrefs();loadVoices();fillVoices();$('ttsUrl').value=cfg.tts||'';$('ttsNet').textContent=cfg.tts?(aiOff?'La voz IA falló varias veces; se está usando la del iPhone. Toca Probar para reintentar.':''):'';
+ paintPrefs();loadVoices();fillVoices();$('ttsUrl').value=cfg.tts||'';$('ttsNet').textContent=ttsBase()?(aiOff?'La voz IA falló varias veces; se está usando la del iPhone. Toca Probar para reintentar.':''):'';
  for(const b of $('segHome').children)b.setAttribute('aria-pressed',b.dataset.v===cfg.home);
  $('homePapa').textContent=cfg.papaName||'Robot de papá';
  $('papaName').value=cfg.papaName;$('rOn').setAttribute('aria-pressed',cfg.send);
