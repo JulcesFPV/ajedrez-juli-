@@ -28,6 +28,11 @@ App web de ajedrez para que Julieta juegue contra Juli desde el iPhone. Todo est
 - «Automática» elige primero las voces **Premium** y después las **Mejoradas** (en es-CL, es-MX, es-US, es-419 y es-ES, en ese orden). Deja fuera las voces de juguete (Eddy, Rocko, Grandpa…) y cambia menos el tono para que no suenen artificiales.
 - Para bajar voces mejores en el iPhone: Ajustes → Accesibilidad → Contenido leído → Voces → Español. Elige, por ejemplo, Paulina o Mónica para Juli, o Jorge o Juan para papá, y descarga la versión Mejorada o Premium.
 
+## Versión 6 (13-dic-2026): voz con IA
+- En Ajustes → Sonido y voz → **Voz con IA** se pega la dirección de un Cloudflare Worker propio que usa Azure con voces neuronales chilenas (Catalina para Juli y Lorenzo para el robot de papá). Así también los nombres y las jugadas suenan naturales.
+- Si falla o no está configurado, se usa la voz del iPhone. Los audios repetidos se guardan en el teléfono.
+- El código y los pasos están en `worker/` (`worker.js`, `wrangler.toml` y `LEEME-voz.md`). Costo: US$0 con el plan F0 de Azure (500 mil caracteres al mes).
+
 ## Juego en línea: lo que tienes que crear
 El enlace de Claude no deja que la página se conecte a otros servidores, así que el juego en línea solo funciona en la app instalada (pasos de abajo).
 

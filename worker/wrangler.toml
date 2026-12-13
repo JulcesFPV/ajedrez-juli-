@@ -1,0 +1,8 @@
+name = "juli-voz"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+AZURE_REGION = "eastus"
+ALLOWED_ORIGINS = "https://julcesfpv.github.io"
+# AZURE_KEY va como secreto: npx wrangler secret put AZURE_KEY
