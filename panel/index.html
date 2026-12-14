@@ -161,6 +161,10 @@ input[type=time],input[type=date]{background:#0f161a;border:1px solid var(--line
 .mem{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .mem li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--panel2);border-radius:12px;padding:6px 6px 6px 12px}
 .mem small{display:block;color:var(--soft)}
+.mem li.past{opacity:.55}
+.pr-add{display:grid;grid-template-columns:auto minmax(8em,1fr) auto minmax(8em,1.4fr) auto;gap:8px;align-items:center}
+@media (max-width:760px){.pr-add{grid-template-columns:1fr 1fr}.pr-add button{grid-column:1/-1}}
+#vdPrImp{min-height:80px;width:100%;font:13px/1.4 ui-monospace,monospace}
 .meter{display:grid;grid-template-columns:5.5em minmax(0,1fr) 2.5em;gap:8px;align-items:center;font-size:15px}
 .meter i{display:block;height:12px;border-radius:6px;background:var(--panel2);overflow:hidden}
 .meter b{display:block;height:100%;border-radius:6px}
@@ -392,6 +396,25 @@ input[type=time],input[type=date]{background:#0f161a;border:1px solid var(--line
     <p class="soft small" style="margin:0">Las notas viven en la cabeza de Juli, no en internet. Solo gustos, planes y logros: Juli no anota datos personales ni cosas tristes.</p>
     <div class="row"><button class="btn" id="vdMemVer">Ver notas</button><button class="btn warn" id="vdMemAll">Borrar todas</button></div>
     <ul class="mem" id="vdMem"><li class="soft small" style="display:block">Toca «Ver notas» para pedírselas a Juli.</li></ul>
+   </div>
+
+   <div class="card full" id="vdPrCard">
+    <div class="row" style="justify-content:space-between"><h3>Pruebas del colegio</h3><span class="count" id="vdPrN"></span></div>
+    <p class="soft small" style="margin:0" id="vdPrInfo"></p>
+    <ul class="mem" id="vdPr"></ul>
+    <div class="pr-add">
+     <input type="date" id="vdPrF" aria-label="Fecha de la prueba">
+     <input type="text" id="vdPrA" maxlength="40" placeholder="Asignatura" aria-label="Asignatura">
+     <select id="vdPrTipo" aria-label="Tipo"><option>Prueba</option><option>Entrega de trabajo</option><option>Control</option><option>Disertación</option><option>Otro</option></select>
+     <input type="text" id="vdPrT" maxlength="60" placeholder="Qué entra (opcional)" aria-label="Qué entra">
+     <button class="btn" id="vdPrAdd">Agregar</button>
+    </div>
+    <details><summary class="soft small">Importar una lista (la usa la revisión automática de SchoolNet)</summary>
+     <textarea id="vdPrImp" aria-label="Lista de pruebas en JSON" placeholder='[{"f":"2027-03-18","h":"08:00","a":"Ciencias Naturales","tipo":"Prueba","t":"Unidad 1"}]'></textarea>
+     <div class="row"><button class="btn" id="vdPrImpGo">Reemplazar la lista</button></div>
+    </details>
+    <div class="row"><button class="btn main" id="vdPrSend">Enviar a Juli</button><button class="btn warn" id="vdPrClear">Vaciar</button></div>
+    <p class="soft small" style="margin:0">Juli las recuerda al empezar el horario de estudio (hasta 3 días antes) o a las 19:00 del día anterior, le desea suerte el mismo día y después le pregunta cómo le fue. La lista queda en tu servidor y en la cabeza de Juli, nunca en GitHub. Máximo 16.</p>
    </div>
 
    <div class="card full">
@@ -860,7 +883,7 @@ async function mqStart(){
   else if(m[3]==='estado'){r.online=true;r.last=now();if(d.hb!=null)r.hb=+d.hb||0;if(d.state)r.state=String(d.state).slice(0,12);if(d.gesture)r.gesture=String(d.gesture).slice(0,20);
    if(EMOS.includes(d.emotion))r.emotion=d.emotion;r.cuerpo=d.cuerpo!==false;if(Array.isArray(d.servos)&&d.servos.length===4)r.servos=d.servos.map(v=>+v||0)}
   else if(m[3]==='evento'&&d.event){addLog(r,'ev',`${String(d.event).slice(0,12)} · ${String(d.where||d.estado||d.fase||d.que||d.id||'').slice(0,12)}`)}
-  if(['estado','memoria','config'].includes(m[3]))vdMqtt(rb.id,m[3],d);
+  if(['estado','memoria','config','pruebas'].includes(m[3]))vdMqtt(rb.id,m[3],d);
   if(view==='robots')paintRobot(rb);
  });
 }
@@ -893,6 +916,8 @@ const VD_DEF=id=>({v:1,ts:0,pareja:id==='juli'?'papa':'juli',modo:'auto',modo_fe
 store.vida=store.vida||{};
 let vdId=store.vdId||'juli';
 const vdCfg=()=>store.vida[vdId]||(store.vida[vdId]=VD_DEF(vdId));
+store.pruebas=store.pruebas||{};
+const vdPr=()=>store.pruebas[vdId]||(store.pruebas[vdId]={ts:0,desde:'panel',lista:[],enviado:true});
 const VL={}; // lo último que dijo cada robot (estado y memoria)
 const vdLive=id=>VL[id]||(VL[id]={});
 const DIAS='DLMXJVS'; // getDay(): 0 = domingo
@@ -943,7 +968,40 @@ function vdRender(){
  document.querySelectorAll('#vVida [data-p]').forEach(i=>{const [p,k]=i.dataset.p.split('.');i.value=c.perfiles[p][k]});
  $('vdFoco').value=c.pomodoro.foco;$('vdPausa').value=c.pomodoro.pausa;
  $('vdMsgT').textContent=`Mensaje para ${(store.robots.find(r=>r.id===vdId)||{}).nombre||vdId}`;
- vdRenderRecs();vdRenderLive();
+ vdRenderRecs();vdRenderPr();vdRenderLive();
+}
+/* ---------- Pruebas del colegio (PROTOCOLO-VIDA §9) ---------- */
+const hoyISO=()=>{const d=new Date();return d.getFullYear()+'-'+md(d)};
+const PR_MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function prFecha(f){const d=new Date(f+'T12:00:00');return isNaN(d)?f:`${['dom','lun','mar','mié','jue','vie','sáb'][d.getDay()]} ${d.getDate()} ${PR_MESES[d.getMonth()]}`}
+// Limpia una lista que viene de afuera (importar o el servidor)
+function prLimpiar(arr){
+ if(!Array.isArray(arr))return null;
+ const out=[];
+ arr.forEach(p=>{if(!p||typeof p!=='object')return;const f=String(p.f||'').slice(0,10);if(!/^\d{4}-\d\d-\d\d$/.test(f))return;
+  const a=String(p.a||'').trim().slice(0,40),t=String(p.t||'').trim().slice(0,60);if(!a&&!t)return;
+  out.push({f,h:/^\d\d:\d\d$/.test(p.h||'')?p.h:'',a:a||t,tipo:String(p.tipo||'Prueba').trim().slice(0,20),t})});
+ return out.sort((x,y)=>(x.f+x.h).localeCompare(y.f+y.h));
+}
+function vdRenderPr(){
+ const P=vdPr(),hoy=hoyISO(),L=vdLive(vdId);
+ $('vdPrN').textContent=`${P.lista.length} de 16`;$('vdPrAdd').disabled=P.lista.length>=16;
+ $('vdPr').innerHTML=P.lista.map((p,i)=>`<li class="${p.f<hoy?'past':''}"><span><b>${esc(prFecha(p.f))}</b>${p.h?' · '+esc(p.h):''} · ${esc(p.a)}<small>${esc(p.tipo)}${p.t&&p.t!==p.a?' · '+esc(p.t):''}</small></span><button class="btn warn" data-pr="${i}" aria-label="Borrar prueba">Borrar</button></li>`).join('')
+  ||'<li class="soft small" style="display:block">Sin pruebas anotadas.</li>';
+ let info=P.ts?`Última lista: ${new Date(P.ts*1000).toLocaleString('es-CL',{dateStyle:'medium',timeStyle:'short'})} (${P.desde==='schoolnet'?'desde SchoolNet':'a mano'}).`:'Todavía no se ha enviado ninguna lista.';
+ if(!P.enviado)info+=' Hay cambios sin enviar.';
+ if(L.pruebas_ts!=null)info+=L.pruebas_ts===P.ts?` Juli la tiene (${L.pruebas} prueba${L.pruebas===1?'':'s'}).`:' Juli todavía no tiene esta lista.';
+ $('vdPrInfo').textContent=info;
+ if(!$('vdPrF').value)$('vdPrF').value=hoy;
+}
+function vdPrEnviar(desde){
+ const P=vdPr(),lim=new Date();lim.setDate(lim.getDate()-7);const desdeF=lim.getFullYear()+'-'+md(lim);
+ P.lista=P.lista.filter(p=>p.f>=desdeF).slice(0,16);
+ P.ts=Math.floor(Date.now()/1000);P.desde=desde||P.desde||'panel';
+ const msg={v:1,ts:P.ts,desde:P.desde,lista:P.lista.map(({f,h,a,tipo,t})=>({f,h,a,tipo,t}))};
+ if(store.modo==='demo'){P.enviado=true;save();const L=vdLive(vdId);L.pruebas=P.lista.length;L.pruebas_ts=P.ts;vdRenderPr();toast('Guardado (demo: no hay robot)');return}
+ if(!mq.c||!mq.c.connected){save();vdRenderPr();toast('Guardado aquí. Conecta el servidor en «Mis robots» para enviarlo');return}
+ mq.c.publish(T(vdId,'pruebas'),JSON.stringify(msg),{qos:1,retain:true},e=>{if(!e){P.enviado=true;save()}vdRenderPr();toast(e?'No se pudo enviar':`Enviado a Juli (${msg.lista.length} prueba${msg.lista.length===1?'':'s'})`)});
 }
 function vdRenderRecs(){
  const c=vdCfg();$('vdRecN').textContent=`${c.recordatorios.length} de 10`;$('vdRecAdd').disabled=c.recordatorios.length>=10;
@@ -1049,14 +1107,30 @@ $('vdMemAll').addEventListener('click',e=>{const b=e.currentTarget;
 $('vdMem').addEventListener('click',e=>{const b=e.target.closest('[data-mem]');if(b)vdOrden({cmd:'mem_borrar',id:+b.dataset.mem},'Nota borrada')});
 $('vdReset').addEventListener('click',()=>{store.vida[vdId]=VD_DEF(vdId);save();vdRender();toast('Valores por defecto (falta «Enviar al robot»)')});
 $('vdSend').addEventListener('click',vdEnviarConfig);
+$('vdPrAdd').addEventListener('click',()=>{const P=vdPr(),f=$('vdPrF').value,a=$('vdPrA').value.trim();
+ if(!f){$('vdPrF').focus();return}if(!a){$('vdPrA').focus();return}
+ P.lista=prLimpiar(P.lista.concat([{f,a,tipo:$('vdPrTipo').value,t:$('vdPrT').value.trim()}]));P.enviado=false;save();
+ $('vdPrA').value='';$('vdPrT').value='';vdRenderPr();toast('Agregada (falta «Enviar a Juli»)')});
+$('vdPr').addEventListener('click',e=>{const b=e.target.closest('[data-pr]');if(!b)return;const P=vdPr();P.lista.splice(+b.dataset.pr,1);P.enviado=false;save();vdRenderPr()});
+$('vdPrImpGo').addEventListener('click',()=>{let d;try{d=JSON.parse($('vdPrImp').value)}catch(e){toast('El texto no es una lista válida');return}
+ const l=prLimpiar(Array.isArray(d)?d:d&&d.lista);if(!l){toast('El texto no es una lista válida');return}
+ const P=vdPr();P.lista=l.slice(0,16);P.desde=(d&&d.desde)==='schoolnet'?'schoolnet':'panel';P.enviado=false;save();$('vdPrImp').value='';vdRenderPr();
+ toast(`Lista reemplazada: ${P.lista.length} prueba${P.lista.length===1?'':'s'} (falta «Enviar a Juli»)`)});
+$('vdPrSend').addEventListener('click',()=>vdPrEnviar());
+let prClrT=0;
+$('vdPrClear').addEventListener('click',e=>{const b=e.currentTarget;
+ if(!prClrT){b.textContent='¿Seguro? Toca otra vez';prClrT=setTimeout(()=>{prClrT=0;b.textContent='Vaciar'},3000);return}
+ clearTimeout(prClrT);prClrT=0;b.textContent='Vaciar';const P=vdPr();P.lista=[];P.desde='panel';P.enviado=false;save();vdRenderPr();toast('Lista vacía (falta «Enviar a Juli»)')});
 // Mensajes MQTT que interesan a esta vista (los llama el cliente de «Mis robots»)
 function vdMqtt(id,kind,d){
  const L=vdLive(id);
- if(kind==='estado'){['modo','fase','alegria','energia','pomo','pomos_hoy','msj_pend'].forEach(k=>{if(d[k]!==undefined)L[k]=d[k]});if(!d.pomo)delete L.pomo}
+ if(kind==='estado'){['modo','fase','alegria','energia','pomo','pomos_hoy','msj_pend','pruebas','pruebas_ts'].forEach(k=>{if(d[k]!==undefined)L[k]=d[k]});if(!d.pomo)delete L.pomo}
+ else if(kind==='pruebas'){const P=store.pruebas[id]||(store.pruebas[id]={ts:0,desde:'panel',lista:[],enviado:true}),l=prLimpiar(d.lista);
+  if(l&&+d.ts>(P.ts||0)&&P.enviado!==false){P.ts=+d.ts;P.desde=d.desde==='schoolnet'?'schoolnet':'panel';P.lista=l.slice(0,16);P.enviado=true;save()}}
  else if(kind==='memoria'){if(Array.isArray(d.notas))L.notas=d.notas.slice(0,30).map(n=>({id:+n.id,t:String(n.t||'').slice(0,100),f:String(n.f||'').slice(0,10),p:n.p?String(n.p).slice(0,10):''}));
   if(d.animo){L.alegria=d.animo.alegria;L.energia=d.animo.energia}if(d.pomos_hoy!=null)L.pomos_hoy=d.pomos_hoy}
  else if(kind==='config'&&!store.vida[id]){store.vida[id]=Object.assign(VD_DEF(id),d);save()}  // la primera vez, toma la que ya está en el servidor
- if(view==='vida'&&id===vdId)vdRenderLive();
+ if(view==='vida'&&id===vdId){vdRenderLive();if(kind==='pruebas'||kind==='estado')vdRenderPr()}
 }
 setInterval(()=>{vdDemoTick();if(view==='vida')vdRenderLive()},1000);
 setInterval(()=>{if(view==='vida')vdRender()},60000);

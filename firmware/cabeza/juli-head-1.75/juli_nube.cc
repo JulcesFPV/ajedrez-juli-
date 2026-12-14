@@ -228,6 +228,8 @@ void JuliNube::EventoMqtt(void* arg, esp_event_base_t, int32_t id, void* data) {
             esp_mqtt_client_subscribe(self->mqtt_, self->Tema("orden").c_str(), 1);
             // Config de la vida (retenida: llega enseguida al suscribirse)
             esp_mqtt_client_subscribe(self->mqtt_, self->Tema("config").c_str(), 1);
+            // Pruebas del colegio (retenido, PROTOCOLO-VIDA §9)
+            esp_mqtt_client_subscribe(self->mqtt_, self->Tema("pruebas").c_str(), 1);
             self->ultimo_estado_json_.clear();
             self->PublicarEstado();
             break;
@@ -247,6 +249,11 @@ void JuliNube::EventoMqtt(void* arg, esp_event_base_t, int32_t id, void* data) {
             if (tema == self->Tema("config")) {
                 ESP_LOGI(TAG, "config <- %d bytes", (int)json.size());
                 if (!json.empty()) JuliVida::GetInstance().AplicarConfig(json, true);
+                break;
+            }
+            if (tema == self->Tema("pruebas")) {
+                ESP_LOGI(TAG, "pruebas <- %d bytes", (int)json.size());
+                if (!json.empty()) JuliVida::GetInstance().AplicarPruebas(json);
                 break;
             }
             if (tema != self->Tema("orden")) break;

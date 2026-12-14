@@ -1,6 +1,6 @@
 # Cabeza de Juli: firmware Xiaozhi + enlace con el cuerpo
 
-Versión 5 (voz y sonidos de las emociones) · v4: vida de Juli, modos mascota y estudio · v3: ojos propios + tarjetas + MQTT · 14-dic-2026 · basado en Xiaozhi commit `458be77` (13-dic-2026) y ESP-IDF 6.1.1.
+Versión 6 (pruebas del colegio) · v5: voz y sonidos de las emociones · v4: vida de Juli, modos mascota y estudio · v3: ojos propios + tarjetas + MQTT · 14-dic-2026 · basado en Xiaozhi commit `458be77` (13-dic-2026) y ESP-IDF 6.1.1.
 **Estado:** compila sin errores para la 1.75 y la 1.75C, en español. **No se probó en una placa real** (todavía no llegan).
 
 ## Qué hace
@@ -140,6 +140,7 @@ Implementa la parte de la cabeza de `vida-juli/PROTOCOLO-VIDA.md` (§7). Está e
 | Mensajes / te extraño | Hasta 3 mensajes guardados; se entregan cuando está despierta y sin foco. Tomarle la mano 3 s (HOLD) manda «te extraño» al otro robot. De noche solo late el corazón LED y lo cuenta en la mañana. |
 | Memoria | La IA anota con `self.juli.memoria.anotar` (rechaza direcciones, colegio, claves, teléfonos, correos), lee con `self.juli.memoria.leer`. Máx. 30 notas. El panel las ve y borra (`mem_listar`, `mem_borrar`). |
 | Ánimo | Alegría y energía 0–100 → corazón LED (más alegre = late más rápido; triste = azul; cansada = respira) y cara de reposo (feliz, normal o triste). |
+| Pruebas del colegio (v6) | Escucha `julirobot/v1/<robot>/pruebas` (retenido; lo manda el panel o la revisión de SchoolNet). La recuerda al empezar el estudio (1 a 3 días antes) o a las 19:00 del día anterior, desea suerte el mismo día y luego pregunta cómo le fue. La IA tiene `self.juli.pruebas`. Detalle en `PROTOCOLO-VIDA.md` §9. |
 | Sonidos | 6 sonidos propios sintetizados (bostezo, ronquido, latido, mensaje, campanita, celebrar). `"sonidos": false` los apaga. |
 
 **Cómo habla sola:** le pasa a la IA un texto como si la hubieran llamado, por ejemplo `[aviso] Recuérdale a Julieta...: ¡Hora de tomar agua!`, solo cuando no está conversando. Ese texto no se muestra en pantalla. La última línea de `rol-juli.txt` le explica a la IA qué hacer con los `[aviso]`.

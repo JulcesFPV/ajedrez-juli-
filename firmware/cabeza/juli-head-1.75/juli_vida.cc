@@ -36,6 +36,8 @@ constexpr char kNvsVida[] = "juli_vida";
 constexpr char kNvsMem[] = "juli_mem";
 constexpr int kMaxNotas = 30;
 constexpr int kMaxLargoNota = 100;
+constexpr int kMaxPruebas = 16;          // cabe en un texto de NVS (< 4000 bytes)
+constexpr int kHoraAvisoTarde = 19 * 60;    // si no avisó en el estudio, avisa a las 19:00
 constexpr int kMaxMensajes = 3;
 constexpr int kMaxLargoMensaje = 200;
 constexpr int kMaxRecordatorios = 10;
@@ -129,6 +131,13 @@ bool NombreRobot(const std::string& n) {
 }
 
 std::string Num(int64_t v) { return std::to_string(v); }
+
+// Corta un texto UTF-8 a lo más n bytes sin partir una letra con tilde.
+std::string Cortar(const std::string& s, size_t n) {
+    if (s.size() <= n) return s;
+    while (n > 0 && (static_cast<unsigned char>(s[n]) & 0xC0) == 0x80) n--;
+    return s.substr(0, n);
+}
 
 }  // namespace
 
@@ -298,6 +307,7 @@ void JuliVida::Reloj(time_t ahora) {
         if (dia != dia_) {
             if (dia_ != 0) pomos_hoy_ = 0;   // día nuevo
             dia_ = dia;
+            LimpiarPruebas();
         }
         // Modo del día. Si el cambio a mano ya no corresponde, vuelve al calendario.
         std::string modo, fecha;
@@ -323,9 +333,17 @@ void JuliVida::Reloj(time_t ahora) {
     } else if (antes != "dormida" && fase_base_ == "dormida") {
         Dormir();
     } else if (antes == "despierta" && fase_base_ == "estudio" && pomo_tipo_.empty()) {
-        // Empieza el horario de estudio: ofrece un pomodoro
-        Hablar("Empieza el horario de estudio. Ofrécele a Julieta, en una frase corta y "
-               "tranquila, hacer un pomodoro de " + Num(cfg_.foco) + " minutos para la tarea.");
+        // Empieza el horario de estudio: ofrece un pomodoro (y repasar si
+        // tiene pruebas en los próximos 3 días)
+        std::string prox = PruebasProximas(1, 3, true);
+        if (prox.empty()) {
+            Hablar("Empieza el horario de estudio. Ofrécele a Julieta, en una frase corta y "
+                   "tranquila, hacer un pomodoro de " + Num(cfg_.foco) + " minutos para la tarea.");
+        } else {
+            Hablar("Empieza el horario de estudio. Julieta tiene pronto: " + prox +
+                   ". En dos frases cortas y tranquilas, recuérdaselo y ofrécele repasar con un "
+                   "pomodoro de " + Num(cfg_.foco) + " minutos.");
+        }
     }
 
     if (valida) {
@@ -353,6 +371,7 @@ void JuliVida::Reloj(time_t ahora) {
             }
         }
         RevisarRecordatorios(ahora, t);
+        RevisarPruebasTarde(t);
     }
 
     // ---- Ánimo ----
@@ -525,8 +544,28 @@ void JuliVida::Saludo(bool hablar) {
         }
     }
     if (!pendientes.empty()) GuardarNotas();
+    // Pruebas del colegio: las de hoy (suerte) y las pasadas sin preguntar
+    std::string hoy_pr, pasadas;
+    bool cambio_pr = false;
+    for (auto& p : pruebas_) {
+        int d = DiasHasta(hoy, p.f);
+        if (d == 0 && p.av != hoy) {
+            if (!hoy_pr.empty()) hoy_pr += "; ";
+            hoy_pr += Describir(p);
+            p.av = hoy;
+            cambio_pr = true;
+        } else if (d < 0 && d >= -3 && !p.q) {
+            if (!pasadas.empty()) pasadas += "; ";
+            pasadas += Describir(p);
+            p.q = true;
+            cambio_pr = true;
+        }
+    }
+    if (cambio_pr) GuardarPruebas();
     std::string instr = "Es la primera vez que ves a Julieta hoy. Dale los buenos días con cariño, en una frase";
     if (!pendientes.empty()) instr += ", y pregúntale cómo le fue en esto que anotaste: " + pendientes;
+    if (!hoy_pr.empty()) instr += ". Hoy tiene esto en el colegio: " + hoy_pr + ". Deséale suerte y dale ánimo";
+    if (!pasadas.empty()) instr += ". Pregúntale cómo le fue en: " + pasadas;
     if (!te_extrano_noche_.empty()) {
         instr += ". Cuéntale también que " + Nombre(te_extrano_noche_) +
                  " te mandó un «te extraño» anoche mientras dormías";
@@ -929,6 +968,10 @@ std::string JuliVida::AplicarOrden(const std::string& json) {
     cJSON* root = cJSON_Parse(json.c_str());
     if (root == nullptr) return "JSON inválido";
     std::string cmd = Texto(root, "cmd");
+    if (cmd == "pruebas") {      // misma lista que el tema "pruebas" (§9)
+        cJSON_Delete(root);
+        return AplicarPruebas(json);
+    }
     std::string error;
     bool publicar_memoria = false;
     {
@@ -1116,6 +1159,158 @@ void JuliVida::PublicarMemoria() {
 }
 
 // =====================================================================
+//  Pruebas del colegio (PROTOCOLO-VIDA §9)
+//  Las manda el panel (a mano) o la revisión de SchoolNet de los domingos,
+//  como mensaje retenido en el tema "pruebas". Cada envío trae la lista
+//  completa: se reemplaza, pero se conserva lo que Juli ya dijo de cada
+//  prueba (av, q) si la prueba sigue igual.
+// =====================================================================
+int JuliVida::DiasHasta(const std::string& hoy, const std::string& fecha) {
+    struct tm a, b;
+    if (!ParseFecha(hoy, a) || !ParseFecha(fecha, b)) return 9999;
+    double d = difftime(mktime(&b), mktime(&a)) / 86400.0;
+    return (int)(d < 0 ? d - 0.5 : d + 0.5);
+}
+
+std::string JuliVida::Describir(const Prueba& p) {
+    std::string tipo = p.tipo.empty() ? "prueba" : Minusculas(p.tipo);
+    std::string s = tipo + " de " + p.a;
+    if (!p.t.empty() && Minusculas(p.t) != Minusculas(p.a)) s += " («" + p.t + "»)";
+    return s;
+}
+
+std::string JuliVida::AplicarPruebas(const std::string& json) {
+    cJSON* root = cJSON_Parse(json.c_str());
+    if (root == nullptr) return "pruebas: JSON inválido";
+    const cJSON* lista = cJSON_GetObjectItem(root, "lista");
+    if (!cJSON_IsArray(lista)) {
+        cJSON_Delete(root);
+        return "pruebas: falta la lista";
+    }
+    const cJSON* ts_j = cJSON_GetObjectItem(root, "ts");
+    int64_t ts = cJSON_IsNumber(ts_j) ? (int64_t)ts_j->valuedouble : 0;
+    std::string desde = Cortar(Texto(root, "desde", "panel"), 16);
+    std::vector<Prueba> nuevas;
+    const cJSON* x;
+    cJSON_ArrayForEach(x, lista) {
+        Prueba p;
+        p.f = Texto(x, "f");
+        struct tm f;
+        if (!ParseFecha(p.f, f)) continue;
+        p.f = Fecha(f);
+        p.h = Cortar(Texto(x, "h"), 5);
+        p.a = Cortar(Texto(x, "a"), 40);
+        p.tipo = Cortar(Texto(x, "tipo"), 20);
+        p.t = Cortar(Texto(x, "t"), 60);
+        if (p.a.empty() && p.t.empty()) continue;
+        if (p.a.empty()) p.a = p.t;
+        nuevas.push_back(p);
+    }
+    cJSON_Delete(root);
+    std::sort(nuevas.begin(), nuevas.end(),
+              [](const Prueba& a, const Prueba& b) { return a.f + a.h < b.f + b.h; });
+    {
+        std::lock_guard<std::recursive_mutex> l(m_);
+        if (ts != 0 && ts == pruebas_ts_) return "";   // el mismo envío (llega de nuevo al reconectar)
+        for (auto& n : nuevas) {
+            for (auto& v : pruebas_) {
+                if (v.f == n.f && v.a == n.a && v.t == n.t) {
+                    n.av = v.av;
+                    n.q = v.q;
+                }
+            }
+        }
+        pruebas_.swap(nuevas);
+        pruebas_ts_ = ts;
+        pruebas_desde_ = desde;
+        LimpiarPruebas();     // quita las muy viejas y deja máx. 16
+        GuardarPruebas();
+        ESP_LOGI(TAG, "Pruebas: %d (desde %s)", (int)pruebas_.size(), desde.c_str());
+        Evento("{\"event\":\"PRUEBAS\",\"n\":" + Num(pruebas_.size()) + "}");
+    }
+    Vaciar();
+    return "";
+}
+
+// Quita las pruebas de hace más de 7 días y, si sobran, las más lejanas.
+void JuliVida::LimpiarPruebas() {
+    std::string hoy = Hoy();
+    if (hoy.empty()) return;
+    size_t antes = pruebas_.size();
+    pruebas_.erase(std::remove_if(pruebas_.begin(), pruebas_.end(),
+                                  [&](const Prueba& p) { return DiasHasta(hoy, p.f) < -7; }),
+                   pruebas_.end());
+    if ((int)pruebas_.size() > kMaxPruebas) pruebas_.resize(kMaxPruebas);
+    if (pruebas_.size() != antes) GuardarPruebas();
+}
+
+// "prueba de Ciencias el jueves 18; entrega de Tecnología mañana"
+std::string JuliVida::PruebasProximas(int desde_dia, int hasta_dia, bool marcar) {
+    std::string hoy = Hoy();
+    if (hoy.empty()) return "";
+    std::string r;
+    bool cambio = false;
+    for (auto& p : pruebas_) {
+        int d = DiasHasta(hoy, p.f);
+        if (d < desde_dia || d > hasta_dia) continue;
+        if (marcar && p.av == hoy) continue;      // ya lo dijo hoy
+        struct tm f;
+        ParseFecha(p.f, f);
+        std::string cuando = d == 1 ? "mañana" : "el " + std::string(kDias[f.tm_wday]) + " " +
+                                                     Num(f.tm_mday);
+        if (!r.empty()) r += "; ";
+        r += Describir(p) + " " + cuando;
+        if (marcar) {
+            p.av = hoy;
+            cambio = true;
+        }
+    }
+    if (cambio) GuardarPruebas();
+    return r;
+}
+
+// A las 19:00, si mañana hay prueba y Juli no lo dijo hoy (no hubo horario
+// de estudio, o estaba apagada), lo recuerda una vez.
+void JuliVida::RevisarPruebasTarde(const struct tm& t) {
+    int m = t.tm_hour * 60 + t.tm_min;
+    if (m < kHoraAvisoTarde || fase_base_ != "despierta" || pomo_tipo_ == "foco") return;
+    std::string prox = PruebasProximas(1, 1, true);
+    if (prox.empty()) return;
+    Hablar("Recuérdale a Julieta, con cariño y en una frase, que mañana tiene: " + prox +
+           ". Pregúntale si quiere repasar un ratito o si ya se siente lista.");
+    Gesto("saludo");
+    Sonido(sonidos_juli::Campanita);
+    MostrarTexto("Mañana", Cortar(prox, 90), 12);
+}
+
+std::string JuliVida::PruebasJson(bool para_ia) {
+    std::string hoy = Hoy();
+    std::string j = "[";
+    for (auto& p : pruebas_) {
+        if (j.size() > 1) j += ",";
+        j += "{\"f\":\"" + p.f + "\",\"h\":\"" + Escapar(p.h) + "\",\"a\":\"" + Escapar(p.a) +
+             "\",\"tipo\":\"" + Escapar(p.tipo) + "\",\"t\":\"" + Escapar(p.t) + "\"";
+        if (para_ia) {
+            struct tm f;
+            ParseFecha(p.f, f);
+            j += ",\"dia\":\"" + std::string(kDias[f.tm_wday]) + "\"";
+            if (!hoy.empty()) j += ",\"faltan_dias\":" + Num(DiasHasta(hoy, p.f));
+        } else {
+            j += ",\"av\":\"" + p.av + "\",\"q\":" + (p.q ? "1" : "0");
+        }
+        j += "}";
+    }
+    return j + "]";
+}
+
+void JuliVida::GuardarPruebas() {
+    Settings s(kNvsMem, true);
+    s.SetString("pruebas", PruebasJson(false));
+    s.SetInt("pr_ts", (int32_t)pruebas_ts_);
+    s.SetString("pr_de", pruebas_desde_);
+}
+
+// =====================================================================
 //  NVS
 // =====================================================================
 void JuliVida::CargarNvs() {
@@ -1152,6 +1347,22 @@ void JuliVida::CargarNvs() {
             n.preguntada = Entero(x, "q", 0) != 0;
             if (!n.t.empty()) notas_.push_back(n);
             siguiente_nota_ = std::max(siguiente_nota_, n.id + 1);
+        }
+        cJSON_Delete(arr);
+        // Pruebas del colegio
+        pruebas_ts_ = s.GetInt("pr_ts", 0);
+        pruebas_desde_ = s.GetString("pr_de");
+        arr = cJSON_Parse(s.GetString("pruebas").c_str());
+        cJSON_ArrayForEach(x, arr) {
+            Prueba p;
+            p.f = Texto(x, "f");
+            p.h = Texto(x, "h");
+            p.a = Texto(x, "a");
+            p.tipo = Texto(x, "tipo");
+            p.t = Texto(x, "t");
+            p.av = Texto(x, "av");
+            p.q = Entero(x, "q", 0) != 0;
+            if (!p.f.empty() && (int)pruebas_.size() < kMaxPruebas) pruebas_.push_back(p);
         }
         cJSON_Delete(arr);
     }
@@ -1200,7 +1411,8 @@ std::string JuliVida::FragmentoEstado() {
     std::string j = ",\"modo\":\"" + modo_hoy_ + "\",\"fase\":\"" +
                     (fase_.empty() ? "despierta" : fase_) + "\",\"alegria\":" + Num(alegria_) +
                     ",\"energia\":" + Num(energia_) + ",\"pomos_hoy\":" + Num(pomos_hoy_) +
-                    ",\"msj_pend\":" + Num(mensajes_.size());
+                    ",\"msj_pend\":" + Num(mensajes_.size()) + ",\"pruebas\":" +
+                    Num(pruebas_.size()) + ",\"pruebas_ts\":" + Num(pruebas_ts_);
     if (!pomo_tipo_.empty()) {
         j += ",\"pomo\":{\"tipo\":\"" + pomo_tipo_ + "\",\"fin\":" + Num((int64_t)pomo_fin_) + "}";
     }
@@ -1271,6 +1483,18 @@ void JuliVida::RegistrarHerramientasMcp() {
         [this](const PropertyList&) -> ToolResult {
             std::lock_guard<std::recursive_mutex> l(m_);
             return "{\"hoy\":\"" + Hoy() + "\",\"notas\":" + NotasJson(true) + "}";
+        });
+
+    mcp.AddTool(
+        "self.juli.pruebas",
+        "Pruebas y entregas del colegio de Julieta que vienen (y las de la última semana): "
+        "fecha, día, hora, asignatura (a), tipo y título (t), y faltan_dias (0 = hoy, 1 = "
+        "mañana, negativo = ya pasó). Úsalo cuando hable de estudiar, del colegio o de la "
+        "semana, para proponerle repasar con tiempo. No las anotes en tu memoria: ya están aquí.",
+        PropertyList(),
+        [this](const PropertyList&) -> ToolResult {
+            std::lock_guard<std::recursive_mutex> l(m_);
+            return "{\"hoy\":\"" + Hoy() + "\",\"pruebas\":" + PruebasJson(true) + "}";
         });
 
     mcp.AddTool(

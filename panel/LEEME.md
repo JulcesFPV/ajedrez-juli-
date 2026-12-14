@@ -45,3 +45,7 @@ Pestaña nueva «Vida de Juli» (`#vida`), una configuración por robot, guardad
 - «Hora» manda la hora actual. «Imagen» es un dibujo de muestra y no se puede enviar. El giro de la cabeza es solo vista previa.
 - Probado con un servidor MQTT local, no con el robot real.
 - La app de iPhone «Juli panel» (`ios/Juli panel/`) muestra `panel/` y `ojos/` en dos pestañas.
+
+## Pruebas del colegio (14-dic-2026)
+Tarjeta nueva en «Vida de Juli»: lista de pruebas y entregas (fecha, asignatura, tipo, qué entra), agregar a mano, «Importar una lista» en JSON (la usa la revisión automática de SchoolNet de los domingos) y «Enviar a Juli», que publica la lista **retenida** en `julirobot/v1/<robot>/pruebas`. Máximo 16; no manda las de hace más de 7 días. Muestra «Juli la tiene» cuando el estado del robot trae el mismo `pruebas_ts`. Contrato: `vida-juli/PROTOCOLO-VIDA.md` §9. La lista vive en el navegador y en tu servidor, nunca en este repo.
+- Probado el 14-dic con un servidor MQTT local: agregar, importar (descarta filas malas), enviar retenido y «Juli la tiene».

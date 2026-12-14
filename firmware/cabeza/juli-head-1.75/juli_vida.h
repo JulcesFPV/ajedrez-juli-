@@ -13,7 +13,8 @@
 //  Qué guarda en la memoria del ESP32 (NVS):
 //    "juli_vida": la config que manda el panel, el ánimo, los mensajes
 //                 pendientes y el cambio de modo a mano.
-//    "juli_mem":  las notas de la memoria de Juli (máx. 30).
+//    "juli_mem":  las notas de la memoria de Juli (máx. 30) y las pruebas
+//                 del colegio (máx. 16, tema "pruebas", PROTOCOLO-VIDA §9).
 //
 //  Hora: la que pone Xiaozhi al conectarse + zona horaria de Chile.
 //  Sin hora válida: modo Mascota, sin rutinas ni recordatorios.
@@ -44,6 +45,10 @@ public:
     // Config completa del panel (tema "config", retenido). guardar=true la
     // escribe en la NVS para usarla aunque no haya internet.
     void AplicarConfig(const std::string& json, bool guardar);
+
+    // Pruebas del colegio (tema "pruebas", retenido, u orden "pruebas").
+    // Reemplaza la lista entera. Devuelve "" o el motivo del error.
+    std::string AplicarPruebas(const std::string& json);
 
     // Órdenes nuevas de §3 (modo, mensaje, te_extrano, pomodoro...).
     // Devuelve "" si salió bien, o el motivo del error. Si la orden no es
@@ -105,6 +110,11 @@ private:
         std::string t, f, p;           // texto, fecha anotada, fecha para preguntar
         bool preguntada = false;
     };
+    struct Prueba {
+        std::string f, h, a, tipo, t;  // fecha AAAA-MM-DD, hora, asignatura, tipo, título
+        std::string av;                // último día en que Juli avisó (AAAA-MM-DD)
+        bool q = false;                // ya le preguntó cómo le fue
+    };
     struct Mensaje {
         std::string de, texto;
     };
@@ -158,6 +168,15 @@ private:
     std::string NotasJson(bool marcar_preguntadas);
     void GuardarNotas();
     void PublicarMemoria();
+
+    // ---------- Pruebas del colegio ----------
+    static int DiasHasta(const std::string& hoy, const std::string& fecha);   // 1 = mañana
+    static std::string Describir(const Prueba& p);
+    std::string PruebasJson(bool para_ia);
+    void GuardarPruebas();
+    void LimpiarPruebas();
+    std::string PruebasProximas(int desde_dia, int hasta_dia, bool marcar);
+    void RevisarPruebasTarde(const struct tm& t);
 
     // ---------- NVS ----------
     void CargarNvs();
@@ -224,4 +243,9 @@ private:
     // Memoria
     std::vector<Nota> notas_;
     int siguiente_nota_ = 1;
+
+    // Pruebas del colegio
+    std::vector<Prueba> pruebas_;
+    int64_t pruebas_ts_ = 0;           // "ts" del último envío (segundos Unix)
+    std::string pruebas_desde_;        // "schoolnet" o "panel"
 };
