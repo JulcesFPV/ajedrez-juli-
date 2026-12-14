@@ -38,3 +38,10 @@ Pestaña nueva «Vida de Juli» (`#vida`), una configuración por robot, guardad
 - Horarios por modo, pomodoro (empezar / parar), hasta 10 recordatorios, mensaje de texto y «Te extraño» al robot, ánimo, y las notas que Juli recuerda (ver y borrar una o todas).
 - Contrato completo de mensajes: `vida-juli/PROTOCOLO-VIDA.md`. En demo, un robot simulado responde.
 - Probado el 13-dic con un servidor MQTT local y un robot simulado: config retenida, órdenes, memoria y estado llegan bien. La cabeza todavía no implementa estas órdenes.
+
+## Caras: botón «Enviar a Juli» (13-dic-2026)
+- La página `ojos/` manda al robot elegido la última emoción o tarjeta que se tocó, en `julirobot/v1/<robot>/orden`: `{"cmd":"emotion","name":"loving"}` o `{"cmd":"pantalla","tipo":"numero",…,"segundos":8}` (firmware de la cabeza v3 o superior).
+- Usa los datos del servidor guardados aquí en «Mis robots» → «Conectado» (o los del ajedrez). Antes de enviar mira `online`: si el robot está apagado, avisa y no manda nada.
+- «Hora» manda la hora actual. «Imagen» es un dibujo de muestra y no se puede enviar. El giro de la cabeza es solo vista previa.
+- Probado con un servidor MQTT local, no con el robot real.
+- La app de iPhone «Juli panel» (`ios/Juli panel/`) muestra `panel/` y `ojos/` en dos pestañas.
