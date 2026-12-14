@@ -10,9 +10,9 @@
 #  Salen:
 #    wav/<nombre>.wav          fuente
 #    ogg/<nombre>.ogg          OGG/Opus 16 kHz mono 60 ms  (para el ESP32)
-#    m4a/<nombre>.m4a          AAC (para la vista previa en el navegador)
+#    mp3/<nombre>.mp3          MP3 (para la vista previa en el navegador)
 #    ../juli-head-1.75/sonidos_reacciones.h   arreglos C++ para el firmware
-#    sonidos.js                los mismos m4a en base64 para la vista previa
+#    sonidos.js                los mismos mp3 en base64 para la vista previa
 # =====================================================================
 import base64
 import os
@@ -168,7 +168,7 @@ def guardar_wav(ruta, x):
 
 
 def main():
-    for d in ("wav", "ogg", "m4a"):
+    for d in ("wav", "ogg", "mp3"):
         os.makedirs(os.path.join(AQUI, d), exist_ok=True)
     h = [
         "// =====================================================================",
@@ -186,13 +186,13 @@ def main():
     for nombre, fn in SONIDOS.items():
         wavp = os.path.join(AQUI, "wav", nombre + ".wav")
         oggp = os.path.join(AQUI, "ogg", nombre + ".ogg")
-        m4ap = os.path.join(AQUI, "m4a", nombre + ".m4a")
+        m4ap = os.path.join(AQUI, "mp3", nombre + ".mp3")
         guardar_wav(wavp, fn())
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wavp, "-ar", "16000", "-ac", "1",
                         "-c:a", "libopus", "-b:a", "24k", "-frame_duration", "60",
                         "-application", "audio", "-map_metadata", "-1", oggp], check=True)
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wavp, "-ar", "22050", "-ac", "1",
-                        "-c:a", "aac", "-b:a", "40k", "-map_metadata", "-1", m4ap], check=True)
+                        "-c:a", "libmp3lame", "-b:a", "48k", "-map_metadata", "-1", m4ap], check=True)
         datos = open(oggp, "rb").read()
         h.append(f"alignas(4) inline const unsigned char k_{nombre}[{len(datos)}] = {{")
         for i in range(0, len(datos), 20):
@@ -203,7 +203,7 @@ def main():
                  f"sizeof(k_{nombre})}};")
         h.append("")
         b64 = base64.b64encode(open(m4ap, "rb").read()).decode()
-        js.append(f'  {nombre}: "data:audio/mp4;base64,{b64}",')
+        js.append(f'  {nombre}: "data:audio/mpeg;base64,{b64}",')
         print(f"{nombre:9s} ogg {len(datos):5d} B")
     h += ["}  // namespace sonidos_reacciones", ""]
     js += ["};", ""]
