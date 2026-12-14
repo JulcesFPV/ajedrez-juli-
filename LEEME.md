@@ -2,6 +2,8 @@
 
 App web de ajedrez para que Julieta juegue contra Juli desde el iPhone. Todo está en `index.html`; `manifest.webmanifest` e `icon-*.png` sirven para instalarla en la pantalla de inicio; `vendor/mqtt.min.js` (MQTT.js 5.15.2, licencia MIT) solo se carga para el juego en línea.
 
+El juego de naipes **Pesca con Juli** está en `pesca/` (ver `pesca/LEEME.md`).
+
 ## Versión 2 (13-dic-2026)
 - **Elegir rival** (Nueva → En este teléfono): para Blancas y Negras se elige Persona, Juli o el Robot de papá. Sirve para papá contra Juli, papá contra su robot, dos personas en el mismo teléfono o robot contra robot. El Robot de papá tiene su propio nombre (en Ajustes), su color naranja y le gusta más capturar y dar jaque.
 - **En línea** (Nueva → En línea): uno crea una sala y recibe un código de 6 letras; el otro escribe el código y entra. Cada uno juega desde su casa y el robot de cada casa comenta la partida desde su lado.

@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Pesca con Juli</title>
+<meta name="description" content="Juego de naipes Pesca (Go Fish) para jugar contra Juli, contra el robot de papá o entre dos personas.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pesca Juli">
+<meta name="theme-color" content="#06222e">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#06222e;--panel:#0d3140;--line:#1d4d60;--field:#082733;--ink:#f3f8f9;--soft:#a5c6d1;--cyan:#22d3ee;--yellow:#ffd84d;--red:#ff7a7e;--green:#4ade80}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);overflow-x:clip}
+body{font:500 16px/1.45 "Baloo 2",ui-rounded,system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:linear-gradient(#0a3a4c,#06222e 60%) fixed,var(--bg)}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.app{display:grid;gap:8px;max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 14px) 8px calc(env(safe-area-inset-left) + 14px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font-size:26px;line-height:1.05;margin:0;font-weight:800}
+h1 span{color:var(--cyan)}
+.lvl{font-size:14px;color:var(--soft);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 12px;white-space:nowrap}
+.juli{display:grid;grid-template-columns:108px minmax(0,1fr);gap:12px;align-items:center}
+.face svg{display:block;width:100%;height:auto;overflow:visible}
+.who{font-size:13px;text-align:center;color:var(--soft);font-weight:700}
+.bubble{position:relative;background:#fff;color:#11181c;border-radius:20px;padding:8px 14px;font-size:17px;line-height:1.25;font-weight:700;min-height:74px;display:flex;align-items:center}
+.bubble::before{content:"";position:absolute;left:-9px;top:50%;margin-top:-9px;border:9px solid transparent;border-right-color:#fff;border-left:0}
+.status{font-size:14px;line-height:1.3;color:var(--soft);margin-top:5px;min-height:18px}
+.side{display:grid;gap:4px}
+.lab{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;line-height:1.2}
+.lab em{font-style:normal;color:var(--soft);font-weight:500}
+.lab.on b{color:var(--yellow)}
+.books{display:flex;gap:3px;flex-wrap:wrap;min-height:34px;align-items:center}
+.books i{font-style:normal;font-size:13px;color:var(--soft)}
+.bk{width:26px;height:34px;border-radius:6px;background:#fff;color:#11324a;display:grid;justify-items:center;align-content:center;font-size:12px;line-height:1;font-weight:800;box-shadow:2px 0 0 -1px #b9dbe5,3px 0 0 -1px #fff}
+.bk svg{width:18px;height:18px}
+.bk.new{animation:bk .6s ease-out}
+@keyframes bk{0%{transform:scale(.3) rotate(-20deg)}60%{transform:scale(1.35)}100%{transform:none}}
+.fan{display:flex;height:50px;padding-left:2px}
+.fan span{width:34px;height:48px;flex:none;margin-right:-18px;filter:drop-shadow(-1px 1px 1px rgba(0,0,0,.35))}
+.sea{position:relative;height:118px;border-radius:24px;overflow:hidden;background:linear-gradient(#1296b5,#0a5c7c 70%,#084a66);border:2px solid #2cb3cf;display:grid;place-items:center}
+.sea .bgs{position:absolute;inset:0;width:100%;height:100%}
+.swim{animation:swim 16s linear infinite}
+.swim.b{animation-duration:23s;animation-delay:-9s}
+@keyframes swim{from{transform:translateX(-60px)}to{transform:translateX(460px)}}
+.deck{position:relative;width:62px;height:88px;border:0;background:none;padding:0;border-radius:9px}
+.deck span{position:absolute;inset:0}
+.deck span:nth-child(1){transform:translate(-5px,3px) rotate(-5deg)}
+.deck span:nth-child(2){transform:translate(4px,1px) rotate(4deg)}
+.deck.go{animation:bob 1s ease-in-out infinite}
+.deck.go span:last-child{filter:drop-shadow(0 0 8px var(--yellow))}
+@keyframes bob{50%{transform:translateY(-6px) scale(1.05)}}
+.left{position:absolute;right:12px;bottom:8px;font-size:14px;font-weight:700;background:rgba(3,35,50,.65);padding:1px 10px;border-radius:999px}
+.hand{display:grid;gap:6px 4px;justify-content:center;align-content:start;min-height:166px;grid-template-columns:repeat(var(--n,5),minmax(0,var(--w,78px)))}
+.st{position:relative;aspect-ratio:72/79;border:0;background:none;padding:0;border-radius:8px;transition:transform .15s}
+.st .c{position:absolute;top:0;width:75%;filter:drop-shadow(-1px 1px 1.5px rgba(0,0,0,.4))}
+.st[aria-pressed=true]{transform:translateY(-5px)}
+.st[aria-pressed=true] .c{filter:drop-shadow(0 0 5px var(--yellow)) drop-shadow(0 0 1px var(--yellow))}
+.st.hint .c{filter:drop-shadow(0 0 6px #c084fc) drop-shadow(0 0 2px #c084fc)}
+.st.new{animation:pop .5s ease-out}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.14)}100%{transform:none}}
+.x{position:absolute;right:0;bottom:0;background:#0b2733;color:#fff;border:2px solid #fff;border-radius:999px;font-size:13px;line-height:1;font-weight:800;padding:3px 6px;z-index:2}
+.card svg,.c svg,.fan svg,.deck svg,.fly svg{display:block;width:100%;height:auto}
+.act{display:flex;gap:8px;min-height:58px;align-items:center;justify-content:center;text-align:center;font-weight:700;color:var(--soft)}
+.act .btn{flex:1;font-size:19px;min-height:56px}
+.bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.btn{min-height:50px;border-radius:16px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:15px;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 6px;color:var(--ink)}
+.btn svg{width:21px;height:21px;stroke:var(--cyan);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.btn:active{transform:scale(.96)}
+.btn[disabled]{opacity:.4}
+.btn.main{background:var(--cyan);color:#062a33;border-color:var(--cyan)}
+.fly{position:fixed;left:0;top:0;width:56px;z-index:8;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
+.conf{position:fixed;width:10px;height:10px;border-radius:3px;z-index:20;pointer-events:none}
+.sheet{position:fixed;inset:0;background:rgba(2,14,20,.76);display:grid;place-items:center;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 12px);z-index:10;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.sheet[hidden]{display:none}
+#sPass{background:#06222e}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:20px;width:100%;max-width:440px;max-height:100%;overflow:auto}
+.card h2{margin:0 0 4px;font-size:28px;line-height:1.1}
+.card h3{margin:20px 0 0;font-size:20px;color:var(--cyan)}
+.card p{margin:6px 0;color:var(--soft)}
+.card label.t{display:block;font-weight:700;margin:14px 0 6px}
+.card ol{margin:10px 0;padding-left:24px}
+.card li{margin:7px 0;line-height:1.35}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
+.seg button{min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--field);font-weight:700;line-height:1.15;padding:4px 6px}
+.seg button[aria-pressed=true]{border-color:var(--cyan);background:#0b5266}
+.row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.row .btn{flex:1 1 120px;flex-direction:row;font-size:17px}
+select,input[type=text]{width:100%;font:500 17px "Baloo 2",sans-serif;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--field);color:var(--ink);min-height:48px;-webkit-user-select:text;user-select:text}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;font-weight:700}
+.switch button{width:64px;height:36px;border-radius:999px;border:0;background:#3a5a67;position:relative;flex:none}
+.switch button::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:#fff;transition:left .2s}
+.switch button[aria-pressed=true]{background:var(--cyan)}
+.switch button[aria-pressed=true]::after{left:32px}
+.net{font-size:14px;margin-top:8px;color:var(--soft)}
+.net.ok{color:var(--green)}.net.err{color:var(--red)}
+.small{font-size:13px;color:var(--soft);line-height:1.4}
+.score{font-size:54px;line-height:1.1;font-weight:800;color:var(--cyan);margin:8px 0 0}
+.mid{text-align:center}
+footer{text-align:center;font-size:14px;color:var(--soft);padding:10px 12px calc(env(safe-area-inset-bottom) + 18px)}
+footer a{color:var(--cyan)}
+#eyes{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.dots circle{animation:dot 1.2s infinite}
+.dots circle:nth-child(2){animation-delay:.2s}.dots circle:nth-child(3){animation-delay:.4s}
+@keyframes dot{0%,100%{opacity:.25}50%{opacity:1}}
+@media(max-width:380px){.juli{grid-template-columns:90px minmax(0,1fr)}.bubble{font-size:15px}h1{font-size:22px}}
+@media(min-width:860px){
+ .app{max-width:1000px;grid-template-columns:280px minmax(0,1fr);column-gap:32px;align-items:start}
+ header{grid-column:1/-1}
+ .juli{grid-template-columns:1fr;grid-row:2/span 6}
+ .face{width:220px;margin:0 auto}
+ .bubble::before{left:50%;top:-9px;margin:0 0 0 -9px;border:9px solid transparent;border-bottom-color:#fff;border-top:0}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+ <header><h1>Pesca con <span>Juli</span></h1><span class="lvl" id="lvlTag"></span></header>
+ <section class="juli" aria-live="polite">
+  <div><div class="face" id="face"></div><div class="who" id="who">Juli</div></div>
+  <div><div class="bubble" id="bubble"></div><div class="status" id="status"></div></div>
+ </section>
+ <section class="side"><div class="lab" id="labR"></div><div class="fan" id="fan"></div><div class="books" id="bkR"></div></section>
+ <section class="sea">
+  <svg class="bgs" viewBox="0 0 400 118" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+   <path d="M0 14q25-10 50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0V0H0Z" fill="#0a3a4c" opacity=".55"/>
+   <g class="swim" fill="#ffb84d"><path d="M0 44q14-12 28 0q-14 12-28 0l-9-7v14Z"/><circle cx="21" cy="42" r="2" fill="#123"/></g>
+   <g class="swim b" fill="#8ff0c8"><path d="M0 84q11-9 22 0q-11 9-22 0l-7-6v12Z"/><circle cx="16" cy="82" r="1.7" fill="#123"/></g>
+   <path d="M30 118q-8-18 2-34q-2 18 6 34ZM46 118q-4-12 6-24q-1 12 2 24ZM352 118q10-20-2-40q16 18 12 40Z" fill="#17a673" opacity=".8"/>
+   <path d="M0 118V110q60-12 130-3t150-2t120 3V118Z" fill="#e8c987" opacity=".75"/>
+   <g fill="none" stroke="#d6f6ff" stroke-width="1.5" opacity=".6"><circle cx="90" cy="60" r="4"/><circle cx="98" cy="44" r="2.5"/><circle cx="300" cy="52" r="4"/><circle cx="310" cy="72" r="2.5"/></g>
+  </svg>
+  <button class="deck" id="deck" aria-label="Sacar una carta del mar"></button>
+  <div class="left" id="left"></div>
+ </section>
+ <section class="side"><div class="lab" id="labM"></div><div class="books" id="bkM"></div></section>
+ <section class="hand" id="hand" aria-label="Tu mano"></section>
+ <div class="act" id="act"></div>
+ <div class="bar">
+  <button class="btn" id="bNew"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nueva</button>
+  <button class="btn" id="bHint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>Pista</button>
+  <button class="btn" id="bRules"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.9 2.9 0 1 1 4 2.7c-.8.4-1.2 1-1.2 1.9M12 17.2v.1"/></svg>Reglas</button>
+  <button class="btn" id="bSet"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.3"/><circle cx="8" cy="17" r="2.3"/></svg>Ajustes</button>
+ </div>
+</div>
+
+<div class="sheet" id="sNew" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="hNew">
+ <h2 id="hNew">Nueva partida</h2>
+ <label class="t" for="nmA">¿Quién juega?</label><input type="text" id="nmA" maxlength="16" autocomplete="off" placeholder="Julieta">
+ <label class="t">Contra</label><div class="seg" id="segRival"></div>
+ <div id="boxB"><label class="t" for="nmB">Nombre de la otra persona</label><input type="text" id="nmB" maxlength="16" autocomplete="off" placeholder="Papá"><p class="small">Juegan en el mismo teléfono y se lo van pasando. La app tapa las cartas entre turnos.</p></div>
+ <div id="boxL"><label class="t">El robot juega</label><div class="seg" id="segLevel"></div></div>
+ <div class="row"><button class="btn" id="nCancel">Cancelar</button><button class="btn main" id="nGo">¡A pescar!</button></div>
+</div></div>
+
+<div class="sheet" id="sRules" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="hRules">
+ <h2 id="hRules">Cómo se juega</h2>
+ <ol>
+  <li>Cada jugador empieza con <b>7 cartas</b>. Las demás quedan en el mar.</li>
+  <li>En tu turno, toca un número de tu mano y pídelo: <b>«¿Tienes sietes?»</b></li>
+  <li>Si el otro tiene, te da <b>todos</b> los que tenga y juegas otra vez.</li>
+  <li>Si no tiene, te dice <b>«¡Ve a pescar!»</b> y sacas una carta del mar. Si justo sale el número que pediste, juegas otra vez.</li>
+  <li>Cuando juntas las <b>4 cartas</b> del mismo número, ganas ese grupo.</li>
+  <li>Hay 13 grupos. ¡Gana quien junte más!</li>
+ </ol>
+ <p><b>Truco:</b> si alguien pide un número, es porque lo tiene. ¡Acuérdate!</p>
+ <div class="row"><button class="btn main" id="rOk">¡Entendido!</button></div>
+</div></div>
+
+<div class="sheet" id="sPass" hidden><div class="card mid" role="dialog" aria-modal="true" aria-labelledby="hPass">
+ <h2 id="hPass"></h2><p id="passText"></p>
+ <div class="row"><button class="btn main" id="passOk">Ver mis cartas</button></div>
+</div></div>
+
+<div class="sheet" id="sEnd" hidden><div class="card mid" role="dialog" aria-modal="true" aria-labelledby="hEnd">
+ <h2 id="hEnd"></h2><div class="score" id="endScore"></div><p id="endText"></p>
+ <div class="row"><button class="btn" id="eLook">Ver la mesa</button><button class="btn main" id="eAgain">Jugar otra vez</button></div>
+</div></div>
+
+<div class="sheet" id="sSet" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="hSet">
+ <h2 id="hSet">Ajustes</h2>
+  <h3>Sonido y voz</h3>
+  <div class="switch"><span>Sonidos del juego</span><button id="tSnd" aria-pressed="true" aria-label="Sonidos del juego"></button></div>
+  <div class="switch"><span>Los robots hablan en voz alta</span><button id="tVoz" aria-pressed="true" aria-label="Los robots hablan en voz alta"></button></div>
+  <label class="t" for="ttsUrl">Voz con IA (opcional)</label>
+  <p class="small" style="margin-top:0">Ya viene puesta la de la familia. Déjala vacía para usarla; si falla, se usa la voz del iPhone.</p>
+  <div class="row" style="margin-top:0;flex-wrap:nowrap"><input type="text" id="ttsUrl" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://juli-voz.cesar-fierro.workers.dev (ya viene puesta)"><button class="btn" id="ttsTest" style="flex:0 0 96px">Probar</button></div>
+  <div class="net" id="ttsNet"></div>
+  <label class="t" for="vJuli">Voz de Juli (voz del iPhone)</label>
+  <div class="row" style="margin-top:0;flex-wrap:nowrap"><select id="vJuli"></select><button class="btn" id="vtJuli" style="flex:0 0 96px">Probar</button></div>
+  <label class="t" for="vPapa">Voz del robot de papá (voz del iPhone)</label>
+  <div class="row" style="margin-top:0;flex-wrap:nowrap"><select id="vPapa"></select><button class="btn" id="vtPapa" style="flex:0 0 96px">Probar</button></div>
+  <p class="small">Las voces que dicen <b>Mejorada</b> o <b>Premium</b> suenan mucho más naturales. Para bajarlas en el iPhone: Ajustes → Accesibilidad → Contenido leído → Voces → Español. Elige una (por ejemplo Paulina o Mónica para Juli, Jorge o Juan para papá), toca la versión <b>Mejorada</b> o <b>Premium</b> para descargarla y luego vuelve aquí.</p>
+  <p class="small">En el iPhone el sonido empieza después del primer toque en la pantalla. Si no oyes nada, revisa que el interruptor de silencio del costado esté apagado y sube el volumen.</p>
+ <h3>Robots</h3>
+  <label class="t" for="papaName">Nombre del robot de papá</label>
+  <input type="text" id="papaName" maxlength="20" autocomplete="off" placeholder="Robot de papá">
+  <div class="switch"><span>Mandar emociones a los robots de verdad</span><button id="rOn" aria-pressed="false" aria-label="Mandar emociones a los robots"></button></div>
+  <label class="t" for="ipJuli">Dirección de Juli en el Wi-Fi</label>
+  <input type="text" id="ipJuli" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="192.168.1.50">
+  <label class="t" for="ipPapa">Dirección del robot de papá</label>
+  <input type="text" id="ipPapa" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="192.168.1.60">
+  <div class="row"><button class="btn" id="rTest">Probar: cara feliz</button></div>
+  <div class="net" id="net">Apagado. Todavía no hay robots conectados.</div>
+  <p class="small">La app manda <code>POST http://IP/juli</code> con <code>{"cmd":"emotion","name":"happy","say":"…","event":"capture"}</code>. Dentro de Claude el navegador lo bloquea; funciona en la app instalada (ver LEEME.md).</p>
+
+ <div class="row"><button class="btn main" id="sClose">Guardar</button></div>
+</div></div>
+
+<script>
+// MOTOR: reglas de Pesca para dos jugadores (0 y 1), sin nada de pantalla
+// Carta = {r:0..12 (As..Rey), s:0..3}. Fases: ask (pedir) -> answer (contestar) -> fish (pescar) | over
+const E={
+ nueva(first=0,rnd=Math.random){
+  const d=[];for(let r=0;r<13;r++)for(let s=0;s<4;s++)d.push({r,s});
+  for(let i=d.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
+  // known[p]: números que p sabe que el otro tiene. denied[p][r]: cartas que el otro había sacado cuando dijo que no
+  const G={hands:[d.splice(0,7),d.splice(0,7)],deck:d,books:[[],[]],turn:first,phase:'ask',req:-1,known:[[],[]],denied:[{},{}],gain:[0,0]};
+  for(const p of[0,1])E.grupo(G,p);
+  return G;
+ },
+ cuenta:(G,p,r)=>G.hands[p].filter(c=>c.r===r).length,
+ numeros:(G,p)=>[...new Set(G.hands[p].map(c=>c.r))].sort((a,b)=>a-b),
+ grupo(G,p){
+  for(const r of E.numeros(G,p))if(E.cuenta(G,p,r)===4){
+   G.hands[p]=G.hands[p].filter(c=>c.r!==r);G.books[p].push(r);
+   for(const q of[0,1])G.known[q]=G.known[q].filter(x=>x!==r);
+   return r;
+  }
+  return -1;
+ },
+ pedir(G,r){
+  if(G.phase!=='ask'||!E.cuenta(G,G.turn,r))return false;
+  const o=1-G.turn;G.req=r;if(!G.known[o].includes(r))G.known[o].push(r);G.phase='answer';return true;
+ },
+ responder(G){
+  const t=G.turn,o=1-t,r=G.req,cards=G.hands[o].filter(c=>c.r===r);
+  if(cards.length){
+   G.hands[o]=G.hands[o].filter(c=>c.r!==r);G.hands[t].push(...cards);
+   G.known[t]=G.known[t].filter(x=>x!==r);G.denied[t][r]=G.gain[o];
+   const book=E.grupo(G,t);G.phase='ask';return{cards,book};
+  }
+  G.denied[t][r]=G.gain[o];
+  if(G.deck.length)G.phase='fish';else{G.phase='ask';G.turn=o}
+  return{cards,book:-1};
+ },
+ pescar(G){
+  const t=G.turn,c=G.deck.pop();G.hands[t].push(c);G.gain[t]++;
+  const lucky=c.r===G.req,book=E.grupo(G,t);G.phase='ask';if(!lucky)G.turn=1-t;
+  return{card:c,lucky,book};
+ },
+ // Antes de cada turno: fin de partida, o sacar una carta si la mano está vacía
+ preparar(G){
+  if(G.books[0].length+G.books[1].length===13){G.phase='over';return{over:true}}
+  if(G.phase==='ask'&&!G.hands[G.turn].length){
+   if(G.deck.length){const c=G.deck.pop();G.hands[G.turn].push(c);G.gain[G.turn]++;return{refill:c}}
+   G.turn=1-G.turn;
+  }
+  return{};
+ },
+ // Elige qué pedir usando solo lo que el jugador ha visto (nunca mira la mano del otro)
+ elegir(G,p,lv,rnd=Math.random){
+  const h=E.numeros(G,p),any=a=>a[Math.floor(rnd()*a.length)];
+  if(rnd()<[.25,.7,1][lv]){
+   const k=h.filter(r=>G.known[p].includes(r));
+   if(k.length)return k.sort((a,b)=>E.cuenta(G,p,b)-E.cuenta(G,p,a))[0];
+  }
+  if(lv===0||!G.deck.length)return any(h);
+  const o=1-p,fresh=r=>G.denied[p][r]==null?3:G.gain[o]-G.denied[p][r];
+  const ok=h.filter(r=>fresh(r)>0),c=ok.length?ok:h;
+  if(lv===1)return any(c);
+  return c.map(r=>({r,v:Math.min(fresh(r),4)+E.cuenta(G,p,r)+rnd()})).sort((a,b)=>b.v-a.v)[0].r;
+ }
+};
+// FIN MOTOR
+
+{
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const KEY='juli-pesca-v1',CFG='juli-pesca-cfg';
+const LEVELS=['Fácil','Medio','Difícil'];
+
+/* ---------- Cartas (dibujos propios: cada número tiene su animal del mar) ---------- */
+const RK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const PL=['ases','doses','treses','cuatros','cincos','seises','sietes','ochos','nueves','dieces','jotas','reinas','reyes'];
+const UN=['un as','un dos','un tres','un cuatro','un cinco','un seis','un siete','un ocho','un nueve','un diez','una jota','una reina','un rey'];
+const NUM=['','','dos','tres','cuatro'];
+const cant=(k,r)=>k===1?UN[r]:NUM[k]+' '+PL[r];
+const eye=(x,y,k=3)=>`<circle cx="${x}" cy="${y}" r="${k}" fill="#fff"/><circle cx="${x+.6}" cy="${y}" r="${k*.55}" fill="#10222c"/>`;
+const sm=(x,y,w=4)=>`<path d="M${x-w} ${y}q${w} ${w} ${w*2} 0" fill="none" stroke="#10222c" stroke-width="1.6" stroke-linecap="round"/>`;
+const crown=(x,y)=>`<path d="M${x-9} ${y}l-2-11 6 5 5-8 5 8 6-5-2 11Z" fill="#ffc933" stroke="#c98a00" stroke-width="1" stroke-linejoin="round"/>`;
+const ANIMAL=[
+ /* A pez */`<path d="M14 30l-11-10v20Z" fill="#e8622c"/><ellipse cx="32" cy="30" rx="22" ry="15" fill="#ff8a3d"/><path d="M24 16q-5 14 0 28h6q-5-14 0-28ZM40 17q-4 13 0 26h4q-4-13 0-24Z" fill="#fff"/>${eye(47,26)}${sm(48,34,2.5)}`,
+ /* 2 cangrejo */`<g stroke="#d63b3b" stroke-width="3.5" fill="none" stroke-linecap="round"><path d="M16 38L6 46M18 43l-8 9M44 38l10 8M42 43l8 9M16 30Q6 28 8 18M44 30q10-2 8-12"/></g><path d="M8 20a7 7 0 1 1 7-8l-7 2ZM52 20a7 7 0 1 0-7-8l7 2Z" fill="#f25555"/><ellipse cx="30" cy="36" rx="17" ry="12" fill="#f25555"/>${eye(24,27,4)}${eye(36,27,4)}${sm(30,38)}`,
+ /* 3 estrella */`<path d="M30 4l8 17 19 2-14 13 4 19-17-9-17 9 4-19L3 23l19-2Z" fill="#ffc233" stroke="#ffc233" stroke-width="5" stroke-linejoin="round"/><g fill="#e79a10"><circle cx="30" cy="13" r="2"/><circle cx="48" cy="27" r="2"/><circle cx="12" cy="27" r="2"/><circle cx="42" cy="46" r="2"/><circle cx="18" cy="46" r="2"/></g>${eye(25,28)}${eye(35,28)}${sm(30,35)}`,
+ /* 4 medusa */`<g stroke="#c084fc" stroke-width="3" fill="none" stroke-linecap="round"><path d="M16 32q-4 8 0 13t0 11M25 34q-4 8 0 12t0 12M35 34q4 8 0 12t0 12M44 32q4 8 0 13t0 11"/></g><path d="M8 32a22 24 0 0 1 44 0q-5 5-9 0-4 5-8.5 0-4.5 5-9 0-4 5-8.5 0-4 5-9 0Z" fill="#a855f7"/><ellipse cx="22" cy="17" rx="5" ry="3" fill="#e2c4ff" transform="rotate(-30 22 17)"/>${eye(24,25)}${eye(36,25)}${sm(30,29,2.5)}`,
+ /* 5 tortuga */`<g fill="#7ccf6b"><ellipse cx="13" cy="44" rx="8" ry="5" transform="rotate(-30 13 44)"/><ellipse cx="38" cy="46" rx="8" ry="5" transform="rotate(30 38 46)"/><circle cx="49" cy="28" r="8.5"/></g><path d="M5 38a21 22 0 0 1 42 0Z" fill="#2f9e5b"/><path d="M17 37l3-10h12l3 10M20 27l-6-5M32 27l6-5" stroke="#1d6f3f" stroke-width="2" fill="none"/>${eye(52,26,2.7)}${sm(52,32,2)}`,
+ /* 6 pulpo */`<g stroke="#ec5f9c" stroke-width="6" fill="none" stroke-linecap="round"><path d="M18 34Q16 48 6 47M24 38q0 12-7 16M36 38q0 12 7 16M42 34q2 14 12 13M30 38v15"/></g><ellipse cx="30" cy="23" rx="18" ry="18" fill="#f779b0"/>${eye(23,24,4)}${eye(37,24,4)}${sm(30,32)}`,
+ /* 7 pez globo */`<g stroke="#b7861b" stroke-width="2.5" stroke-linecap="round"><path d="M30 8V3M30 52v5M13 15l-4-4M47 15l4-4M13 45l-4 4M47 45l4 4M20 10l-2-5M40 10l2-5M20 50l-2 5M40 50l2 5"/></g><path d="M8 30L0 22v16ZM52 30l8-6v12Z" fill="#e0a92c"/><circle cx="30" cy="30" r="22" fill="#f7cf57"/><path d="M11 40a22 22 0 0 0 38 0q-19 8-38 0Z" fill="#fff3cf"/>${eye(22,26,4.5)}${eye(38,26,4.5)}<ellipse cx="30" cy="36" rx="3" ry="2.5" fill="#10222c"/>`,
+ /* 8 ballena */`<path d="M28 14V8M28 8q-6-5-9 0M28 8q6-5 9 0" stroke="#4cc3ee" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M4 36q0-20 24-20 18 0 20 14 6 0 5-12l-5-5 8 1 4-5 0 9q0 22-18 28H20Q4 46 4 36Z" fill="#3477c9"/><path d="M5 40q10 5 28 4 8-1 12-5-4 9-13 10H20Q8 47 5 40Z" fill="#cfe6ff"/>${eye(16,31)}${sm(12,38,2.5)}`,
+ /* 9 caracol */`<path d="M6 46q0-6 8-6h30V28q0-8 6-8 7 0 7 10 0 18-12 18H12q-6 0-6-2Z" fill="#f0b48a"/><path d="M47 21l-3-9M53 21l3-9" stroke="#f0b48a" stroke-width="2.5" stroke-linecap="round"/><circle cx="25" cy="27" r="18" fill="#c7643f"/><path d="M25 27q0-5 5-4 6 2 4 8-3 7-11 5-9-3-7-12 3-9 12-9" stroke="#ffd9b8" stroke-width="3" fill="none" stroke-linecap="round"/>${eye(52,27,2.7)}${sm(52,34,2)}`,
+ /* 10 raya */`<path d="M30 40q-3 12 4 19" stroke="#3f6b84" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M30 6q10 3 13 9 6 10 16 14-12 4-17 10-6 7-12 7t-12-7Q13 33 1 29q10-4 16-14 3-6 13-9Z" fill="#5d93b0"/><g fill="#a9d3e6"><circle cx="17" cy="28" r="2"/><circle cx="43" cy="28" r="2"/><circle cx="24" cy="36" r="2"/><circle cx="36" cy="36" r="2"/></g>${eye(25,18)}${eye(35,18)}${sm(30,25)}`,
+ /* J pingüino */`<path d="M18 54h10M32 54h10" stroke="#ff9d2e" stroke-width="5" stroke-linecap="round"/><path d="M13 26Q3 34 7 44M47 26q10 8 6 18" stroke="#1f3b57" stroke-width="6" stroke-linecap="round" fill="none"/><ellipse cx="30" cy="30" rx="18" ry="24" fill="#1f3b57"/><path d="M30 16q4-5 9-1 5 4 2 12 2 4 2 9 0 15-13 15T17 36q0-5 2-9-3-8 2-12 5-4 9 1Z" fill="#fff"/>${eye(24,22)}${eye(36,22)}<path d="M26 28h8l-4 5Z" fill="#ff9d2e"/>`,
+ /* Q concha reina */`${crown(30,17)}<path d="M30 52L6 34Q4 18 18 18q5-4 12-4t12 4q14 0 12 16Z" fill="#ff9ec4"/><path d="M30 51V16M30 51L18 20M30 51L42 20M30 51L8 31M30 51l22-20" stroke="#e8699b" stroke-width="1.8"/><rect x="22" y="50" width="16" height="6" rx="3" fill="#e8699b"/>${eye(24,32,3.5)}${eye(36,32,3.5)}${sm(30,39)}`,
+ /* K tiburón rey */`<path d="M30 14l-5 8h14Z" fill="#6d8797"/><path d="M14 40L2 32l3 11-4 9Z" fill="#6d8797"/><path d="M10 41Q18 20 38 21q18 2 20 16-4 14-24 14-16 0-24-10Z" fill="#8aa5b5"/><path d="M16 45q20 3 41-6-4 12-23 12-11 0-18-6Z" fill="#fff"/><path d="M40 42l3 4 3-5 3 4 2-6" fill="#fff" stroke="#10222c" stroke-width="1.3" stroke-linejoin="round"/><path d="M30 45l-4 11 10-8Z" fill="#6d8797"/>${eye(46,31)}<g transform="rotate(8 40 20)">${crown(40,22)}</g>`
+];
+const SUIT=['<path d="M10 18C-2 9 3 1 10 6 17 1 22 9 10 18Z"/>','<path d="M10 1l7 9-7 9-7-9Z"/>','<circle cx="10" cy="6" r="4.3"/><circle cx="5" cy="12" r="4.3"/><circle cx="15" cy="12" r="4.3"/><path d="M10 10l3 9H7Z"/>','<path d="M10 1C-2 10 4 18 9 13L7 19h6l-2-6C16 18 22 10 10 1Z"/>'];
+const SCOL=['#e0314b','#e06a00','#12804a','#1d3557'];
+const animal=r=>`<svg viewBox="0 0 60 60" aria-hidden="true">${ANIMAL[r]}</svg>`;
+const front=c=>`<svg viewBox="0 0 62 88" aria-hidden="true"><rect x=".7" y=".7" width="60.6" height="86.6" rx="8" fill="#fff" stroke="#9fc3cf" stroke-width="1.4"/><g fill="${SCOL[c.s]}"><text x="${RK[c.r].length>1?3:5}" y="20" font-family="'Baloo 2',ui-rounded,sans-serif" font-weight="800" font-size="20" letter-spacing="${RK[c.r].length>1?-1.5:0}">${RK[c.r]}</text><svg x="5" y="23" width="10" height="10" viewBox="0 0 20 20">${SUIT[c.s]}</svg><svg x="44" y="5" width="13" height="13" viewBox="0 0 20 20">${SUIT[c.s]}</svg></g><svg x="9" y="33" width="46" height="46" viewBox="0 0 60 60">${ANIMAL[c.r]}</svg></svg>`;
+const BACK=`<svg viewBox="0 0 62 88" aria-hidden="true"><rect x=".7" y=".7" width="60.6" height="86.6" rx="8" fill="#fff"/><rect x="4" y="4" width="54" height="80" rx="5.5" fill="#0e7490"/><g fill="none" stroke="#25a3bf" stroke-width="1.5"><path d="M4 18q4.5-6 9 0t9 0t9 0t9 0t9 0t9 0M4 28q4.5-6 9 0t9 0t9 0t9 0t9 0t9 0M4 64q4.5-6 9 0t9 0t9 0t9 0t9 0t9 0M4 74q4.5-6 9 0t9 0t9 0t9 0t9 0t9 0"/></g><g fill="#fff"><circle cx="20" cy="34" r="6"/><circle cx="42" cy="34" r="6"/><circle cx="31" cy="45" r="17"/></g><circle cx="31" cy="46" r="12" fill="#071318"/><path d="M22.5 45q3-5 6 0M33.5 45q3-5 6 0M28 50.500q3 3 6 0" stroke="#22d3ee" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
+
+/* ---------- Ajustes (se guardan solo en este teléfono) ---------- */
+let cfg={tts:'',voz:{juli:'',papa:''},sound:true,voice:true,papaName:'Robot de papá',send:false,ip:{juli:'',papa:''},names:['Julieta','Papá'],rival:'juli',level:0};
+try{
+ let c=JSON.parse(localStorage.getItem(CFG)||'null');
+ // La primera vez toma el sonido, las voces y los robots que ya se eligieron en el ajedrez
+ if(!c){const a=JSON.parse(localStorage.getItem('juli-ajedrez-cfg')||'null');if(a){c={};for(const k of['tts','voz','sound','voice','papaName','send','ip'])if(a[k]!=null)c[k]=a[k]}}
+ if(c)cfg={...cfg,...c,voz:{...cfg.voz,...c.voz},ip:{...cfg.ip,...c.ip}};
+}catch(e){}
+const saveCfg=()=>{try{localStorage.setItem(CFG,JSON.stringify(cfg))}catch(e){}};
+
+/* ---------- Personajes ---------- */
+const ROBOT={juli:{accent:'#22d3ee'},papa:{accent:'#ff9f1c'}};
+const rname=r=>r==='papa'?(cfg.papaName||'Robot de papá'):'Juli';
+let speaker='juli';
+
+/* ---------- Cara (nombres de emoción de Xiaozhi) ---------- */
+let C='#22d3ee';
+const EYE={
+ round:(x,y)=>`<rect x="${x-8}" y="${y-12}" width="16" height="24" rx="8" fill="${C}"/>`,
+ arc:(x,y)=>`<path d="M${x-11} ${y+4}Q${x} ${y-12} ${x+11} ${y+4}" stroke="${C}" stroke-width="6" fill="none" stroke-linecap="round"/>`,
+ big:(x,y)=>`<circle cx="${x}" cy="${y}" r="15" fill="${C}"/><circle cx="${x+5}" cy="${y-5}" r="4.5" fill="#fff"/>`,
+ tiny:(x,y)=>`<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="${C}" stroke-width="4"/><circle cx="${x}" cy="${y}" r="4" fill="${C}"/>`,
+ heart:(x,y)=>`<path d="M${x} ${y+11}C${x-18} ${y-1} ${x-10} ${y-15} ${x} ${y-6}C${x+10} ${y-15} ${x+18} ${y-1} ${x} ${y+11}Z" fill="#ff6b9a"/>`,
+ line:(x,y)=>`<path d="M${x-11} ${y+2}Q${x} ${y+8} ${x+11} ${y+2}" stroke="${C}" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+ look:(x,y)=>`<ellipse cx="${x+4}" cy="${y-5}" rx="9" ry="11" fill="${C}"/>`,
+ half:(x,y)=>`<path d="M${x-12} ${y-1}H${x+12}A12 11 0 0 1 ${x-12} ${y-1}Z" fill="${C}"/>`,
+ small:(x,y)=>`<circle cx="${x}" cy="${y}" r="6" fill="${C}"/>`,
+ sadL:(x,y)=>`<ellipse cx="${x}" cy="${y+3}" rx="9" ry="10" fill="${C}"/><path d="M${x-12} ${y-12}L${x+9} ${y-19}" stroke="${C}" stroke-width="4" stroke-linecap="round"/>`,
+ sadR:(x,y)=>`<ellipse cx="${x}" cy="${y+3}" rx="9" ry="10" fill="${C}"/><path d="M${x-9} ${y-19}L${x+12} ${y-12}" stroke="${C}" stroke-width="4" stroke-linecap="round"/>`
+};
+const MOUTH={
+ smile:()=>`<path d="M89 121Q100 131 111 121" stroke="${C}" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+ grin:()=>`<path d="M82 117Q100 142 118 117Z" fill="${C}" stroke="${C}" stroke-width="3" stroke-linejoin="round"/>`,
+ frown:()=>`<path d="M87 130Q100 118 113 130" stroke="${C}" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+ o:()=>`<circle cx="100" cy="125" r="5.5" fill="none" stroke="${C}" stroke-width="4"/>`,
+ O:()=>`<ellipse cx="100" cy="126" rx="9" ry="11" fill="${C}"/>`,
+ flat:()=>`<path d="M90 125H110" stroke="${C}" stroke-width="5" stroke-linecap="round"/>`,
+ smirk:()=>`<path d="M88 125Q104 130 114 118" stroke="${C}" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+ wavy:()=>`<path d="M84 125q4-5 8 0t8 0t8 0t8 0" stroke="${C}" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+ cat:()=>`<path d="M86 121q7 8 14 0q7 8 14 0" stroke="${C}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`
+};
+const EXTRA={
+ blush:()=>(()=>{const m=(x,y)=>[-6,0,6].map(d=>`<path d="M${x+d-2} ${y+4}L${x+d+2} ${y-4}"/>`).join('');return `<g stroke="#ffb3d1" stroke-width="2.6" stroke-linecap="round">${m(58,116)}${m(142,116)}</g>`})(),
+ tear:()=>`<path d="M70 108q-5 9 0 13q5-4 0-13Z" fill="#7dd3fc"/>`,
+ dots:()=>`<g class="dots" fill="${C}"><circle cx="150" cy="20" r="5"/><circle cx="166" cy="12" r="6"/><circle cx="184" cy="4" r="7"/></g>`,
+ zzz:()=>`<text x="150" y="26" fill="${C}" font-size="22" font-weight="800" font-family="sans-serif">z<tspan font-size="16" dy="-10">z</tspan></text>`,
+ q:()=>`<text x="158" y="30" fill="${C}" font-size="30" font-weight="800" font-family="sans-serif">?</text>`,
+ bang:()=>`<text x="160" y="30" fill="#ffd84d" font-size="32" font-weight="800" font-family="sans-serif">!</text>`
+};
+const FACES={
+ neutral:['round','round','smile'],happy:['arc','arc','smile','blush'],laughing:['arc','arc','grin','blush'],funny:['arc','round','grin'],
+ sad:['sadL','sadR','frown'],crying:['sadL','sadR','frown','tear'],angry:['sadR','sadL','flat'],
+ surprised:['big','big','o','bang'],shocked:['tiny','tiny','O','bang'],thinking:['look','look','flat','dots'],
+ winking:['round','arc','smirk'],cool:['half','half','smirk'],confident:['half','half','smile'],
+ loving:['heart','heart','smile','blush'],kissy:['arc','arc','o','blush'],embarrassed:['arc','arc','wavy','blush'],
+ relaxed:['line','line','smile'],sleepy:['line','line','flat','zzz'],confused:['round','small','wavy','q'],
+ silly:['big','small','cat'],delicious:['arc','arc','cat','blush']};
+function drawFace(emo,rid){
+ C=ROBOT[rid].accent;const f=FACES[emo]||FACES.neutral;
+ $('face').innerHTML=`<svg viewBox="0 0 200 175" role="img" aria-label="Cara de ${esc(rname(rid))}: ${emo}">
+  <defs><radialGradient id="jw" cx="36%" cy="28%" r="80%"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#eef2f3"/><stop offset="1" stop-color="#b4c0c4"/></radialGradient></defs>
+  <circle cx="50" cy="40" r="22" fill="url(#jw)"/><circle cx="47" cy="37" r="13" fill="#1f262c"/>
+  <circle cx="150" cy="40" r="22" fill="url(#jw)"/><circle cx="153" cy="37" r="13" fill="#1f262c"/>
+  <ellipse cx="100" cy="98" rx="76" ry="72" fill="url(#jw)" stroke="#aab6ba" stroke-width="1.2"/>
+  <ellipse cx="25" cy="100" rx="10" ry="20" fill="url(#jw)" stroke="#aab6ba" stroke-width="1"/><ellipse cx="23" cy="100" rx="4.5" ry="13" fill="#2a3238" stroke="${C}" stroke-width="2.5" style="filter:drop-shadow(0 0 2px ${C})"/>
+  <ellipse cx="175" cy="100" rx="10" ry="20" fill="url(#jw)" stroke="#aab6ba" stroke-width="1"/><ellipse cx="177" cy="100" rx="4.5" ry="13" fill="#2a3238" stroke="${C}" stroke-width="2.5" style="filter:drop-shadow(0 0 2px ${C})"/>
+  <circle cx="100" cy="101" r="60" fill="#e9eef0" stroke="#cdd6d9" stroke-width="1.5"/>
+  <circle cx="100" cy="101" r="53" fill="#050708"/>
+  <g style="filter:drop-shadow(0 0 2.5px ${C})"><g id="eyes">${EYE[f[0]](74,94)}${EYE[f[1]](126,94)}</g>${MOUTH[f[2]]()}${(f[3]||'').split(' ').filter(Boolean).map(k=>EXTRA[k]()).join('')}</g>
+ </svg>`;
+ $('who').textContent=rname(rid);
+}
+/* ---------- Cola de mensajes: cada cara y texto se queda un rato y no se corta la voz ---------- */
+const Q=[];let cur=null;
+const LOW=new Set(['move','thinking','settings','resync','tease','wake','hello']);
+const SKIP=new Set(['net_connecting','thinking','resync','hello','settings']);
+function say(rid,emo,text,ev){
+ ev=ev||'';
+ if(ev==='thinking'&&(cur||Q.length))return;
+ for(let i=Q.length-1;i>=0;i--)if(SKIP.has(Q[i].ev))Q.splice(i,1);
+ Q.push({rid,emo,text,ev});
+ while(Q.length>3){const i=Q.findIndex(x=>LOW.has(x.ev));if(i<0)break;Q.splice(i,1)}
+ if(cur&&SKIP.has(cur.ev)&&ev!=='thinking'&&cur.ev!==ev){cur.done=true;cur=null;stopAI();if(hasTTS)try{speechSynthesis.cancel()}catch(e){}}
+ if(!cur)pump();
+}
+function pump(){
+ const it=Q.shift();cur=it||null;if(!it)return;
+ speaker=it.rid;drawFace(it.emo,it.rid);$('bubble').textContent=it.text;sendRobot(it.rid,it.emo,it.text,it.ev);
+ const min=it.ev==='thinking'?0:Math.min(6000,Math.max(1700,900+it.text.length*45));
+ let timed=false,spoken=true;
+ const fin=()=>{if(it.done||!timed||!spoken)return;it.done=true;clearTimeout(safe);if(cur===it){cur=null;pump()}};
+ spoken=!speak(it.rid,it.text,it.ev,()=>{spoken=true;fin()});
+ const safe=setTimeout(()=>{spoken=true;timed=true;fin()},min+10000);
+ setTimeout(()=>{timed=true;fin()},min);
+}
+function hush(){Q.length=0;if(cur)cur.done=true;cur=null;stopAI();if(hasTTS)try{speechSynthesis.cancel()}catch(e){}}
+const quiet=()=>!cur&&!Q.length;
+function whenQuiet(fn,max=9000){const t0=Date.now();(function loop(){if(quiet()||Date.now()-t0>max)fn();else setTimeout(loop,150)})()}
+
+/* ---------- Frases (no se repiten hasta agotar la lista) ---------- */
+const bags=new Map();
+function draw(list){let b=bags.get(list);if(!b||!b.length){b=list.slice().sort(()=>Math.random()-.5);const last=bags.get(list+'_last');if(b.length>1&&b[b.length-1]===last)b.unshift(b.pop());bags.set(list,b)}const t=b.pop();bags.set(list+'_last',t);return t}
+const fill=(t,c)=>t.replace(/\{(\w+)\}/g,(_,k)=>c[k]!=null?c[k]:'');
+// {n}=a quien le habla, {a}=el otro, {pl}=sietes, {s}=un siete, {k}=dos sietes, {g4}=los cuatro sietes
+const PH={
+ juli:{
+  hello:['¡Hola! Soy Juli. ¿Pescamos? Toca un número de tu mano y pídemelo.'],
+  start:['¡A pescar, {n}! Tú empiezas. Toca un número de tu mano.','¡Yupi, naipes con {n}! Empiezas tú.','¡{n}, hoy voy a pescar un montón! Parte tú.'],
+  start_me:['¡A pescar, {n}! Esta vez empiezo yo.','¡Ahora parto yo, {n}! Prepárate.'],
+  ask:['{n}, ¿tienes {pl}?','Mmm… ¿tienes {pl}, {n}?','¿Me das tus {pl}, {n}?','A ver, {n}… ¿tienes {pl}?'],
+  give:['¡Ay! Sí tengo. Toma {k}.','¡Uf, me pillaste! Aquí va: {k}.','¿Cómo supiste? Toma {k}, {n}.','Toma {k}. ¡Era mi secreto!'],
+  go:['No tengo {pl}. ¡Ve a pescar!','¡Ji, ji! No tengo. ¡Ve a pescar, {n}!','¡Nop! Nada de {pl}. ¡A pescar!','¡Ve a pescar, {n}! No tengo {pl}.'],
+  go_empty:['No tengo {pl}, y el mar está vacío. ¡Me toca!'],
+  got:['¡Gracias, {n}! Juego otra vez.','¡Yupi! Justo lo que quería.','¡Qué rico, {k}! Sigo yo.'],
+  fish_me:['¡Está bien, voy a pescar!','¡Al agua! A ver qué sale…','Bueno, a pescar se ha dicho.'],
+  lucky_me:['¡Pesqué {s}! ¡Justo lo que pedí! Sigo yo.','¡No lo puedo creer, {s}! Juego otra vez.'],
+  miss_me:['Mmm, no era. ¡Te toca, {n}!','Pesqué algo… ¡pero es secreto! Te toca, {n}.','No salió. ¡Tu turno, {n}!'],
+  lucky_you:['¡Guau, pescaste {s}! Juegas otra vez.','¡Qué suerte, {n}! Es {s}. ¡Sigue tú!'],
+  miss_you:['Esa no era. ¡Me toca!','¡Buena pesca! Ahora voy yo.','Mmm, ¿qué habrás sacado? Me toca a mí.'],
+  book_me:['¡Junté {g4}! ¡Grupo para mí!','¡Tengo {g4}! ¡Yupi!'],
+  book_you:['¡Bravo, {n}! ¡Juntaste {g4}!','¡Guau! Grupo de {pl} para ti, {n}.','¡Qué bien pescas, {n}! Ya tienes {g4}.'],
+  refill_me:['Me quedé sin cartas. Saco una del mar.'],
+  refill_you:['Te quedaste sin cartas, {n}. Toma una del mar y sigue.'],
+  no_yes:['Mmm… no veo {pl} en tu mano, {n}. ¡Mándame a pescar!'],
+  no_no:['¡Ey, {n}! Creo que tienes {pl}. Mira bien tu mano.','¿Seguro que no, {n}? ¡Me parece ver {pl} por ahí!'],
+  tease:['Tic, tac… ¡te toca, {n}!','¿Hola, {n}? Los peces se están durmiendo.','{n}, ¿qué número me vas a pedir?','Psst, {n}: acuérdate de lo que te pedí antes.'],
+  tease_ans:['{n}, ¿tienes o no tienes {pl}?','Mira tu mano, {n}. ¿Ves {pl}?'],
+  hint_known:['Prueba con los números que yo te pedí… ¡como {pl}! Ay, no debí decirlo.'],
+  hint:['Yo pediría {pl}. ¡Pero no te prometo nada!'],
+  win:['¡Gané! Pero jugaste muy bien, {n}. ¿Otra?','¡Soy la reina del mar! ¿Me das la revancha, {n}?'],
+  lose:['¡Me ganaste, {n}! ¡Pescas mejor que nadie!','¡Ganaste, {n}! Voy a practicar con mi caña.'],
+  back:['¡Volviste! Seguimos pescando.'],
+  tv_start:['¡A pescar! Empieza {n}.'],
+  tv_give:['¡{a} sí tenía! {n} gana {k} y sigue.'],
+  tv_go:['{a} no tiene {pl}. ¡Ve a pescar, {n}!'],
+  tv_go_empty:['{a} no tiene {pl}, y el mar está vacío. ¡Le toca a {a}!'],
+  tv_miss:['Esa no era. ¡Ahora le toca a {a}!'],
+  tv_win:['¡Ganó {n}! ¡Qué partidazo!']
+ },
+ papa:{
+  hello:['Robot pescador en línea. Toca un número de tu mano y pídelo. Bip.'],
+  start:['Iniciando pesca contra {n}. Turno tuyo. Bip.','Caña cargada. Empiezas tú, {n}.'],
+  start_me:['Iniciando pesca. Esta vez empiezo yo, {n}. Bip.'],
+  ask:['Consulta: ¿tienes {pl}, {n}?','Mis sensores buscan {pl}. ¿Tienes, {n}?','Bip. {n}, ¿tienes {pl}?'],
+  give:['Detección correcta. Entregando {k}.','¡Error de seguridad! Toma {k}, {n}.'],
+  go:['Negativo. Cero {pl}. ¡Ve a pescar!','Búsqueda sin resultados. ¡Ve a pescar, {n}!'],
+  got:['Recibido: {k}. Sigo yo. Bip.','Gracias, {n}. Transferencia completada.'],
+  fish_me:['Activando caña automática…','Lanzando anzuelo. Bip bup.'],
+  lucky_me:['¡Cálculo perfecto! Pesqué {s}. Sigo yo.'],
+  miss_me:['Resultado inesperado. Tu turno, {n}.','Carta clasificada como secreta. Te toca, {n}.'],
+  lucky_you:['¡Increíble! Pescaste {s}, {n}. Sigue tú.'],
+  miss_you:['Pesca registrada. Ahora voy yo.','Dato guardado. Mi turno. Bip.'],
+  book_me:['Grupo de {pl} completado. Todo según el plan.'],
+  book_you:['¡Alerta! {n} completó {g4}. Bien hecho.'],
+  no_yes:['Error: no detecto {pl} en tu mano, {n}. Mándame a pescar.'],
+  no_no:['Alerta: mis sensores sí detectan {pl}, {n}. Revisa tu mano.'],
+  tease:['Tiempo de espera excedido. ¿{n}, sigues ahí?','{n}, los peces preguntan por ti. Bip.'],
+  win:['Victoria para las máquinas. ¡Buena pesca, {n}!'],
+  lose:['Sistema derrotado. ¡Gran pesca, {n}!']
+ }
+};
+function line(rid,key,c){const L=(PH[rid]&&PH[rid][key])||PH.juli[key];return L?fill(draw(L),c):''}
+
+/* ---------- Sonidos (sintetizados, sin archivos) ---------- */
+let AC=null;
+function ac(){try{if(!AC){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;AC=new A()}if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
+function tone(f,t0,d,type,v,f2){
+ const a=ac();if(!a)return;const t=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();
+ o.type=type||'triangle';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v||.2,t+.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+ o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.03);
+}
+const SND={
+ move:()=>tone(520,0,.09,'triangle',.25,360),
+ capture:()=>{tone(320,0,.13,'square',.1,170);tone(760,.05,.1,'triangle',.18,420)},
+ check:()=>{tone(880,0,.12,'square',.09);tone(660,.15,.18,'square',.09)},
+ castle:()=>{tone(520,0,.07,'triangle',.22);tone(640,.1,.08,'triangle',.22)},
+ promo:()=>[659,784,988].forEach((f,i)=>tone(f,i*.08,.15,'triangle',.18)),
+ win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.13,.25,'triangle',.2)),
+ lose:()=>[523,440,349,262].forEach((f,i)=>tone(f,i*.17,.28,'sine',.2)),
+ draw:()=>{tone(523,0,.2,'sine',.2);tone(523,.26,.3,'sine',.2)}};
+function sfx(k){if(cfg.sound&&SND[k])try{SND[k]()}catch(e){}}
+
+/* ---------- Voz del teléfono (Web Speech API) ---------- */
+let voices=[];
+function loadVoices(){try{voices=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang))}catch(e){}}
+const hasTTS='speechSynthesis' in window;
+if(hasTTS){loadVoices();try{speechSynthesis.addEventListener('voiceschanged',()=>{loadVoices();fillVoices()})}catch(e){}}
+const BADV=/eddy|rocko|grandpa|grandma|reed|shelley|sandy|flo|albert|bad news|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy/i;
+function vq(v){const t=(v.name+' '+v.voiceURI).toLowerCase();if(/premium|neural|natural/.test(t))return 3;if(/enhanced|mejorada|siri/.test(t))return 2;if(BADV.test(v.name))return -1;return 0}
+const PREF=['es-cl','es-mx','es-us','es-419','es-es'];
+function vrank(v){const i=PREF.findIndex(p=>v.lang.replace('_','-').toLowerCase().startsWith(p));return vq(v)*10-(i<0?9:i)}
+function vlabel(v){const q=vq(v);return`${v.name.replace(/\s*\((?:mejorada|enhanced|premium)\)/i,'')} · ${v.lang}${q===3?' · Premium ★★':q===2?' · Mejorada ★':''}`}
+function pickVoice(rid){
+ const want=cfg.voz&&cfg.voz[rid];
+ if(want){const v=voices.find(x=>x.voiceURI===want);if(v)return v}
+ const vs=[...voices].sort((a,b)=>vrank(b)-vrank(a));if(!vs.length)return null;
+ const male=/jorge|diego|juan|carlos|pablo|andr[eé]s|lorenzo|alvaro|enrique|male/i,fem=/paulina|m[oó]nica|francisca|marisol|sabina|catalina|elvira|ang[eé]lica|isabela|female/i;
+ const best=vs.find(v=>(rid==='papa'?male:fem).test(v.name)&&vq(v)>=vq(vs[0]))||vs.find(v=>(rid==='papa'?male:fem).test(v.name)&&vq(v)>=0);
+ if(best)return best;
+ if(rid!=='papa')return vs[0];
+ const other=pickVoice('juli');
+ return vs.find(v=>v!==other&&vq(v)>=0)||vs[0];
+}
+function fillVoices(){
+ for(const [id,rid] of [['vJuli','juli'],['vPapa','papa']]){
+  const el=$(id);if(!el)continue;
+  const vs=[...voices].filter(v=>vq(v)>=0).sort((a,b)=>vrank(b)-vrank(a));
+  const auto=pickVoice(rid);
+  el.innerHTML=`<option value="">Automática${auto&&!cfg.voz[rid]?' ('+esc(vlabel(auto))+')':''}</option>`+vs.map(v=>`<option value="${esc(v.voiceURI)}">${esc(vlabel(v))}</option>`).join('')+(vs.length?'':'<option disabled>No hay voces en español en este teléfono</option>');
+  el.value=cfg.voz[rid]||'';
+ }
+}
+/* ---------- Voz con IA (servidor propio con Azure); si falla, voz del iPhone ---------- */
+const aiBuf=new Map();let aiSrc=null,aiFails=0,aiOff=false;
+const TTS_DEFAULT='https://juli-voz.cesar-fierro.workers.dev';
+const ttsBase=()=>{const u=(cfg.tts||TTS_DEFAULT).trim().replace(/\/+$/,'');return /^(https:\/\/[\w.-]+|http:\/\/localhost)(:\d+)?(\/[\w./-]*)?$/.test(u)?u:''};
+async function aiAudio(rid,text){
+ const k=rid+'|'+text;if(aiBuf.has(k))return aiBuf.get(k);
+ const url=`${ttsBase()}/tts?v=${rid}&t=${encodeURIComponent(text)}`;
+ let data=null,cache=null;
+ try{cache=await caches.open('juli-voz-v1');const hit=await cache.match(url);if(hit)data=await hit.arrayBuffer()}catch(e){}
+ if(!data){
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),6000);
+  const r=await fetch(url,{signal:ctl.signal});clearTimeout(to);
+  if(!r.ok)throw new Error('http '+r.status);
+  data=await r.arrayBuffer();
+  if(cache)try{await cache.put(url,new Response(data.slice(0),{headers:{'Content-Type':'audio/mpeg'}}))}catch(e){}
+ }
+ const a=ac();if(!a)throw new Error('audio');
+ const buf=await a.decodeAudioData(data.slice(0));
+ aiBuf.set(k,buf);if(aiBuf.size>120)aiBuf.delete(aiBuf.keys().next().value);
+ return buf;
+}
+function speakAI(rid,text,done){
+ const a=ac(),it=cur;let ended=false;const fin=()=>{if(!ended){ended=true;done&&done()}};
+ aiAudio(rid,text).then(buf=>{
+  if(cur!==it){fin();return}
+  aiFails=0;const src=a.createBufferSource();src.buffer=buf;src.connect(a.destination);src.onended=fin;aiSrc=src;src.start();
+ }).catch(()=>{
+  if(++aiFails>=3)aiOff=true;
+  if(!speakDevice(rid,text,fin))fin();
+ });
+ return true;
+}
+function stopAI(){try{aiSrc&&aiSrc.stop()}catch(e){}aiSrc=null}
+function speak(rid,text,ev,done){
+ if(!cfg.voice||ev==='thinking'||!text)return false;
+ const clean=text.replace(/…/g,'.').replace(/Zzz/g,'Zzzz').replace(/«|»/g,'');
+ if(ttsBase()&&!aiOff&&ac())return speakAI(rid,clean,done);
+ return speakDevice(rid,text,done);
+}
+function speakDevice(rid,text,done){
+ if(!hasTTS)return false;
+ try{
+  const u=new SpeechSynthesisUtterance(text.replace(/…/g,'.').replace(/Zzz/g,'Zzzz'));
+  const v=pickVoice(rid);if(v){u.voice=v;u.lang=v.lang}else u.lang='es-CL';
+  const q=v?vq(v):0;u.pitch=rid==='papa'?(q>=2?.9:.8):(q>=2?1.12:1.25);u.rate=rid==='papa'?.95:1.02;
+  if(done){u.onend=done;u.onerror=done}
+  speechSynthesis.speak(u);return true;
+ }catch(e){return false}
+}
+let unlocked=false;
+function unlock(){ac();if(unlocked)return;unlocked=true;if(hasTTS)try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
+document.addEventListener('pointerdown',unlock,true);
+
+/* ---------- Robots de verdad (apagado hasta que llegue el hardware) ---------- */
+function setNet(t,c){const n=$('net');n.textContent=t;n.className='net '+(c||'')}
+function sendRobot(rid,emo,text,ev){
+ const ip=cfg.ip[rid];if(!cfg.send||!ip)return;
+ const body=JSON.stringify({cmd:'emotion',name:emo,say:text||'',event:ev||''});
+ try{fetch(`http://${ip}/juli`,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body})
+  .then(()=>setNet(`Enviado a ${rname(rid)}: ${emo}`,'ok'))
+  .catch(()=>setNet(`No pude llegar a ${rname(rid)} en ${ip}. ¿Está prendido y en el mismo Wi-Fi?`,'err'))}
+ catch(e){setNet('Este navegador bloqueó la conexión.','err')}
+}
+
+/* Sonidos propios de este juego */
+function splash(){
+ const a=ac();if(!a)return;const n=Math.floor(a.sampleRate*.45),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);
+ for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.2);
+ const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;f.type='lowpass';f.frequency.setValueAtTime(2600,a.currentTime);f.frequency.exponentialRampToValueAtTime(350,a.currentTime+.4);g.gain.value=.35;
+ s.connect(f);f.connect(g);g.connect(a.destination);s.start();
+}
+Object.assign(SND,{
+ tap:()=>tone(620,0,.06,'triangle',.16,700),
+ ask:()=>{tone(520,0,.08,'triangle',.18);tone(700,.09,.1,'triangle',.18)},
+ give:()=>[420,520,640].forEach((f,i)=>tone(f,i*.07,.1,'triangle',.2)),
+ fish:()=>{splash();tone(300,.05,.22,'sine',.18,720)},
+ book:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.09,.2,'triangle',.2)),
+ nope:()=>tone(240,0,.18,'triangle',.2,170)});
+
+/* ---------- Partida ---------- */
+// Jugador 0: la persona de este teléfono. Jugador 1: un robot, u otra persona (se pasan el teléfono)
+let G=null,rival='juli',level=0,names=['Julieta','Papá'],first=0,view=0,sel=-1,hint=-1,fresh=-1,newBook='',busy=false,token=0,covered=false;
+const duo=()=>rival==='human';
+const rid=()=>duo()?'juli':rival;
+const nameOf=p=>p===0||duo()?names[p]:rname(rival);
+const esMio=()=>G&&(duo()||G.turn===0);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({G,rival,level,names,first}))}catch(e){}};
+const ctx=(r,k)=>{const t=duo()?G.turn:0;return{n:names[t],a:nameOf(1-t),pl:r>=0?PL[r]:'',s:r>=0?UN[r]:'',k:k?cant(k,r):'',g4:r>=0?(r===10||r===11?'las':'los')+' cuatro '+PL[r]:''}};
+const di=(emo,key,ev,r=-1,k=0,c)=>say(rid(),emo,line(rid(),key,{...ctx(r,k),...c}),ev);
+const note=t=>{$('status').textContent=t};
+const callado=tk=>new Promise(res=>{const t0=Date.now();(function f(){if(tk!==token||(!cur&&!Q.length)||Date.now()-t0>9000)res(tk===token);else setTimeout(f,120)})()});
+
+function render(){
+ if(!G)return;
+ const o=1-view,robotOther=!duo();
+ $('lvlTag').textContent=duo()?'Dos personas':LEVELS[level];
+ $('labR').className='lab'+(G.turn===o&&G.phase!=='over'?' on':'');
+ $('labM').className='lab'+(G.turn===view&&G.phase!=='over'?' on':'');
+ const gr=n=>n===1?'1 grupo':n+' grupos',ca=n=>n===1?'1 carta':n+' cartas';
+ $('labR').innerHTML=`<b>${esc(nameOf(o))}</b><em>${ca(G.hands[o].length)} · ${gr(G.books[o].length)}</em>`;
+ $('labM').innerHTML=`<b>${esc(nameOf(view))}</b><em>${ca(G.hands[view].length)} · ${gr(G.books[view].length)}</em>`;
+ const n=G.hands[o].length;$('fan').innerHTML=`<span>${BACK}</span>`.repeat(Math.min(n,18));
+ for(const [id,p]of[['bkR',o],['bkM',view]])$(id).innerHTML=G.books[p].length?G.books[p].map(r=>`<div class="bk${newBook===p+'-'+r?' new':''}" title="Grupo de ${PL[r]}">${RK[r]}${animal(r)}</div>`).join(''):'<i>Todavía sin grupos</i>';
+ const d=G.deck.length;$('deck').innerHTML=`<span>${BACK}</span>`.repeat(Math.min(3,d));
+ $('left').textContent=d?(d===1?'Queda 1 carta':`Quedan ${d} cartas`):'El mar está vacío';
+ const fishing=G.phase==='fish'&&esMio()&&!busy;
+ $('deck').className='deck'+(fishing?' go':'');$('deck').disabled=!fishing;
+ const rs=covered?[]:E.numeros(G,view),H=$('hand');
+ H.style.setProperty('--n',rs.length>10?7:rs.length>4?5:Math.max(1,rs.length));
+ const can=G.phase==='ask'&&G.turn===view&&!busy;
+ H.innerHTML=rs.map(r=>{const cs=G.hands[view].filter(c=>c.r===r),k=cs.length;
+  return`<button class="st${hint===r?' hint':''}${fresh===r?' new':''}" data-r="${r}" aria-pressed="${sel===r}" aria-label="${cant(k,r)}"${can?'':' aria-disabled="true"'}>${cs.map((c,i)=>`<span class="c" style="left:${12.5*(i+(3-k)/2)}%">${front(c)}</span>`).join('')}${k>1?`<span class="x">×${k}</span>`:''}</button>`}).join('');
+ const A=$('act');
+ if(G.phase==='over')A.innerHTML='<button class="btn main" data-a="again">Jugar otra vez</button>';
+ else if(busy||covered)A.textContent='';
+ else if(G.phase==='answer'&&robotOther&&G.turn===1)A.innerHTML='<button class="btn main" data-a="yes">Sí, toma</button><button class="btn main" data-a="no">¡Ve a pescar!</button>';
+ else if(!esMio())A.textContent='';
+ else if(G.phase==='fish')A.innerHTML='<button class="btn main" data-a="fish">¡Pescar!</button>';
+ else if(sel>=0)A.innerHTML=`<button class="btn main" data-a="ask">¿Tienes ${PL[sel]}?</button>`;
+ else A.textContent='Toca un número de tu mano para pedirlo';
+ $('bHint').disabled=!can;
+}
+
+/* ---------- Animaciones ---------- */
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+async function fly(from,to,htmls){
+ if(calm.matches||document.hidden){await sleep(150);return}
+ const a=from.getBoundingClientRect(),b=to.getBoundingClientRect(),els=[];
+ htmls.forEach((h,i)=>{
+  const e=document.createElement('div');e.className='fly';e.innerHTML=h;document.body.appendChild(e);els.push(e);
+  const p=(q,dx)=>`translate(${q.left+q.width/2-28+dx}px,${q.top+q.height/2-40}px)`,off=(i-(htmls.length-1)/2)*26;
+  e.animate([{transform:p(a,off)+' scale(.8)'},{transform:p(b,off)+' scale(1.25) rotate(4deg)',offset:.75},{transform:p(b,off)+' scale(1)'}],{duration:620,delay:i*90,easing:'ease-in-out',fill:'both'});
+ });
+ await sleep(680+htmls.length*90);els.forEach(e=>e.remove());
+}
+function confetti(n){
+ if(calm.matches||document.hidden)return;
+ for(let i=0;i<n;i++){
+  const e=document.createElement('div');e.className='conf';e.style.background=pick(['#22d3ee','#ffd84d','#f779b0','#4ade80','#ff8a3d']);document.body.appendChild(e);
+  const x=innerWidth*Math.random(),y=innerHeight*.35;
+  e.animate([{transform:`translate(${innerWidth/2}px,${y}px)`,opacity:1},{transform:`translate(${x}px,${y-90-Math.random()*160}px) rotate(200deg)`,opacity:1,offset:.35},{transform:`translate(${x}px,${innerHeight}px) rotate(700deg)`,opacity:0}],{duration:1500+Math.random()*900,easing:'ease-out'}).onfinish=()=>e.remove();
+ }
+}
+
+/* ---------- Turnos ---------- */
+function start(){
+ token++;hush();
+ G=E.nueva(first);view=duo()?first:0;sel=hint=fresh=-1;newBook='';busy=false;covered=false;
+ for(const id of['sEnd','sNew','sPass'])$(id).hidden=true;
+ note('');save();render();
+ if(duo())di('happy','tv_start','new_game');else di('happy',first===0?'start':'start_me','new_game');
+ next(true);
+}
+function celebra(p,r){newBook=p+'-'+r;sfx('book');confetti(p===0||duo()?40:14)}
+
+// Prepara el turno que viene: fin, mano vacía, pasar el teléfono, o el robot piensa
+async function next(quick){
+ const tk=token;busy=true;sel=hint=-1;render();
+ const ev=E.preparar(G);save();
+ if(ev.over){await callado(tk);if(tk===token)finish();return}
+ if(ev.refill){
+  const p=G.turn;if(duo()||p===0)di('surprised','refill_you','refill');else di('surprised','refill_me','refill');
+  sfx('fish');await fly($('deck'),p===view?$('hand'):$('fan'),[BACK]);if(tk!==token)return;
+  fresh=p===view?ev.refill.r:-1;
+ }
+ if(duo()&&G.turn!==view){
+  await callado(tk);await sleep(500);if(tk!==token)return;
+  covered=true;fresh=-1;render();
+  $('hPass').textContent=`Le toca a ${nameOf(G.turn)}`;$('passText').textContent=`Pásale el teléfono. ${$('status').textContent}`;$('sPass').hidden=false;return;
+ }
+ if(G.turn===1&&!duo()){render();robotTurn(tk,quick);return}
+ busy=false;render();idle();
+}
+async function robotTurn(tk){
+ if(!await callado(tk))return;
+ drawFace('thinking',rid());note(`${nameOf(1)} está pensando…`);
+ await sleep(900+Math.random()*700);if(tk!==token)return;
+ const r=E.elegir(G,1,level);E.pedir(G,r);save();
+ sfx('ask');di('neutral','ask','ask',r);note(`${nameOf(1)} te pide ${PL[r]}. ¿Tienes en tu mano?`);
+ busy=false;render();idle();
+}
+async function humanAsk(r){
+ if(busy||G.phase!=='ask'||!esMio()||!E.pedir(G,r))return;
+ const tk=token,t=G.turn,o=1-t;busy=true;sel=hint=fresh=-1;save();Q.length=0;sfx('ask');
+ note(`${names[t]}: «¿Tienes ${PL[r]}?»`);render();
+ await sleep(650);if(tk!==token)return;
+ await resolve(tk,r,t,o);
+}
+// El otro contesta solo (robot, o dos personas en el mismo teléfono)
+async function resolve(tk,r,t,o){
+ const had=G.phase==='answer'?G.hands[o].filter(c=>c.r===r):[];
+ const empty=!G.deck.length,res=E.responder(G);save();
+ if(had.length){
+  if(duo())di('surprised','tv_give','give',r,had.length);else di(had.length>1?'shocked':'surprised','give','give',r,had.length);
+  note(`${nameOf(o)} le dio ${cant(had.length,r)} a ${names[t]}.`);sfx('give');
+  await fly($('fan'),$('hand'),had.map(front));if(tk!==token)return;
+  fresh=r;if(res.book>=0){celebra(t,res.book);di('loving','book_you','group',res.book)}
+  next();return;
+ }
+ sfx('nope');
+ if(empty){if(duo())di('neutral','tv_go_empty','go_fish',r,0,{n:names[t],a:nameOf(o)});else di('winking','go_empty','go_fish',r);note(`${nameOf(o)} no tenía ${PL[r]}.`);next();return}
+ di('winking',duo()?'tv_go':'go','go_fish',r);note(`Toca el mar para pescar. Buscas ${PL[r]}.`);
+ busy=false;render();idle();
+}
+async function humanFish(){
+ if(busy||G.phase!=='fish'||!esMio())return;
+ const tk=token,t=G.turn,r=G.req;busy=true;Q.length=0;const res=E.pescar(G);save();sfx('fish');
+ $('deck').className='deck';$('act').textContent='';
+ await fly($('deck'),$('hand'),[front(res.card)]);if(tk!==token)return;
+ fresh=res.card.r;render();
+ // Sin decir qué carta salió, salvo que sea la pedida: en dos personas el otro puede estar mirando
+ note(res.lucky?`¡${names[t]} pescó ${UN[r]}!`:`${names[t]} pidió ${PL[r]} y fue a pescar.`);
+ if(res.book>=0){celebra(t,res.book);di('loving','book_you','group',res.book,0,{n:names[t]})}
+ if(res.lucky){if(res.book<0)di('surprised','lucky_you','lucky',r)}
+ else if(duo())di('neutral','tv_miss','miss',r,0,{a:names[1-t]});else di('neutral','miss_you','miss',r);
+ await sleep(700);if(tk===token)next();
+}
+async function humanAnswer(yes){
+ if(busy||G.phase!=='answer'||G.turn!==1||duo())return;
+ const tk=token,r=G.req,had=G.hands[0].filter(c=>c.r===r);
+ if(yes!==had.length>0){Q.length=0;sfx('nope');di(yes?'confused':'thinking',yes?'no_yes':'no_no','check_hand',r);if(!yes){hint=r;render()}idle();return}
+ busy=true;Q.length=0;hint=-1;
+ if(yes){
+  const src=document.querySelector(`.st[data-r="${r}"]`)||$('hand');
+  const res=E.responder(G);save();$('act').textContent='';sfx('give');note(`${names[0]} le dio ${cant(had.length,r)} a ${nameOf(1)}.`);
+  const p=fly(src,$('fan'),had.map(front));src.style.visibility='hidden';await p;if(tk!==token)return;
+  if(res.book>=0){celebra(1,res.book);di('laughing','book_me','group',res.book)}else di('happy','got','got',r,had.length);
+  next();return;
+ }
+ const empty=!G.deck.length;E.responder(G);save();render();
+ if(empty){note('El mar está vacío.');next();return}
+ di('relaxed','fish_me','fishing');if(!await callado(tk))return;
+ const res=E.pescar(G);save();sfx('fish');
+ await fly($('deck'),$('fan'),[res.lucky?front(res.card):BACK]);if(tk!==token)return;
+ note(res.lucky?`${nameOf(1)} pescó ${UN[r]}.`:`${nameOf(1)} pidió ${PL[r]} y fue a pescar.`);
+ if(res.book>=0){celebra(1,res.book);di('laughing','book_me','group',res.book)}
+ if(res.lucky){if(res.book<0)di('laughing','lucky_me','lucky',r)}else di('neutral','miss_me','miss',r);
+ next();
+}
+function finish(){
+ busy=false;clearTimeout(idleT);save();render();
+ const a=G.books[0].length,b=G.books[1].length,w=a>b?0:1;
+ $('endScore').textContent=`${a} – ${b}`;$('endText').textContent=`${nameOf(0)}: ${a} grupos. ${nameOf(1)}: ${b} grupos.`;
+ $('hEnd').textContent=`¡Ganó ${nameOf(w)}!`;
+ if(duo())di('loving','tv_win','game_over',-1,0,{n:names[w]});else di(w===0?'loving':'laughing',w===0?'lose':'win',w===0?'game_won_by_player':'game_won_by_juli',-1,0,{n:names[0]});
+ if(w===0||duo()){sfx('win');confetti(90)}else sfx('lose');
+ $('sEnd').hidden=false;
+}
+
+/* ---------- Si alguien se demora ---------- */
+let idleT=0,idleN=0;
+function idle(){
+ clearTimeout(idleT);idleN=0;
+ (function arm(){idleT=setTimeout(()=>{
+  if(!G||G.phase==='over'||busy||covered||document.hidden||document.querySelector('.sheet:not([hidden])')){arm();return}
+  if(++idleN>3){say(rid(),'sleepy','Zzz… ¿Sigues ahí?','idle');return}
+  di('winking',G.phase==='answer'?'tease_ans':'tease','tease',G.req);arm();
+ },15000*(idleN+1))})();
+}
+
+/* ---------- Ventanas ---------- */
+let nR='juli',nL=0;
+function paintNew(){
+ $('segRival').innerHTML=[['juli','Juli'],['papa',rname('papa')],['human','Persona']].map(([v,t])=>`<button data-v="${v}" aria-pressed="${v===nR}">${esc(t)}</button>`).join('');
+ $('segLevel').innerHTML=LEVELS.map((t,i)=>`<button data-v="${i}" aria-pressed="${i===nL}">${t}</button>`).join('');
+ $('boxB').hidden=nR!=='human';$('boxL').hidden=nR==='human';
+}
+function openNew(){nR=rival;nL=level;$('nmA').value=names[0];$('nmB').value=names[1];paintNew();$('sNew').hidden=false}
+function paintPrefs(){$('tSnd').setAttribute('aria-pressed',cfg.sound);$('tVoz').setAttribute('aria-pressed',cfg.voice);$('rOn').setAttribute('aria-pressed',cfg.send)}
+function openSet(){$('ttsUrl').value=cfg.tts;$('papaName').value=cfg.papaName;$('ipJuli').value=cfg.ip.juli;$('ipPapa').value=cfg.ip.papa;fillVoices();paintPrefs();$('sSet').hidden=false}
+function readSet(){cfg.tts=$('ttsUrl').value.trim();cfg.papaName=$('papaName').value.trim().slice(0,20)||'Robot de papá';cfg.ip.juli=$('ipJuli').value.trim();cfg.ip.papa=$('ipPapa').value.trim();saveCfg()}
+function testVoice(r){
+ unlock();if(!cfg.voice){cfg.voice=true;saveCfg();paintPrefs()}
+ hush();say(r,r==='juli'?'happy':'cool',r==='juli'?'¡Hola! Soy Juli. ¿Vamos a pescar?':`Hola. Yo soy ${rname('papa')}. Mi caña está lista.`,'test');
+}
+
+/* ---------- Eventos ---------- */
+$('hand').addEventListener('click',e=>{
+ const b=e.target.closest('.st');if(!b||busy||!G||G.phase!=='ask'||G.turn!==view)return;
+ const r=+b.dataset.r;sel=sel===r?-1:r;fresh=-1;sfx('tap');render();idle();
+});
+$('act').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
+ if(a==='ask')humanAsk(sel);else if(a==='fish')humanFish();else if(a==='yes')humanAnswer(true);else if(a==='no')humanAnswer(false);else if(a==='again')again();
+});
+$('deck').addEventListener('click',humanFish);
+function again(){first=1-first;start()}
+$('eAgain').addEventListener('click',again);
+$('eLook').addEventListener('click',()=>{$('sEnd').hidden=true});
+$('passOk').addEventListener('click',()=>{$('sPass').hidden=true;covered=false;view=G.turn;busy=false;render();idle()});
+$('bNew').addEventListener('click',openNew);
+$('bRules').addEventListener('click',()=>{$('sRules').hidden=false});
+$('rOk').addEventListener('click',()=>{$('sRules').hidden=true});
+$('bSet').addEventListener('click',openSet);
+$('nCancel').addEventListener('click',()=>{$('sNew').hidden=true});
+$('segRival').addEventListener('click',e=>{const b=e.target.closest('button');if(b){nR=b.dataset.v;paintNew()}});
+$('segLevel').addEventListener('click',e=>{const b=e.target.closest('button');if(b){nL=+b.dataset.v;paintNew()}});
+$('nGo').addEventListener('click',()=>{
+ rival=nR;level=nL;names=[$('nmA').value.trim().slice(0,16)||'Julieta',$('nmB').value.trim().slice(0,16)||'Papá'];first=0;
+ cfg.names=names;cfg.rival=rival;cfg.level=level;saveCfg();start();
+});
+$('bHint').addEventListener('click',()=>{
+ if(busy||G.phase!=='ask'||G.turn!==view)return;
+ const r=E.elegir(G,view,2);hint=r;sel=r;Q.length=0;
+ di(G.known[view].includes(r)&&!duo()?'embarrassed':'confident',G.known[view].includes(r)&&!duo()?'hint_known':'hint','hint',r);render();idle();
+});
+for(const id of['sNew','sRules','sSet'])$(id).addEventListener('click',e=>{if(e.target.id===id){if(id==='sSet')readSet();$(id).hidden=true}});
+$('sClose').addEventListener('click',()=>{readSet();$('sSet').hidden=true;render()});
+$('tSnd').addEventListener('click',()=>{cfg.sound=!cfg.sound;saveCfg();paintPrefs();sfx('tap')});
+$('tVoz').addEventListener('click',()=>{cfg.voice=!cfg.voice;saveCfg();paintPrefs();if(!cfg.voice)hush()});
+$('ttsTest').addEventListener('click',async()=>{
+ readSet();const n=$('ttsNet');aiOff=false;aiFails=0;unlock();
+ if(!ttsBase()){n.textContent='Escribe una dirección que empiece con https://';n.className='net err';return}
+ n.textContent='Probando…';n.className='net';
+ try{await aiAudio('juli','¡Hola! Soy Juli. ¿Vamos a pescar?');n.textContent='¡Funciona!';n.className='net ok';testVoice('juli')}
+ catch(e){n.textContent='No funcionó ('+(e.message||'error')+'). Revisa la dirección. Mientras tanto uso la voz del iPhone.';n.className='net err'}
+});
+for(const [id,r,b]of[['vJuli','juli','vtJuli'],['vPapa','papa','vtPapa']]){
+ $(id).addEventListener('change',e=>{cfg.voz[r]=e.target.value;saveCfg()});
+ $(b).addEventListener('click',()=>testVoice(r));
+}
+$('rOn').addEventListener('click',()=>{readSet();cfg.send=!cfg.send;saveCfg();paintPrefs();setNet(cfg.send?'Encendido. Los robots con dirección recibirán las emociones.':'Apagado. Todavía no hay robots conectados.')});
+$('rTest').addEventListener('click',()=>{
+ readSet();if(!cfg.send){setNet('Primero enciende el interruptor.','err');return}
+ const r=['juli','papa'].filter(x=>/^[\w.-]+(:\d+)?$/.test(cfg.ip[x]));
+ if(!r.length){setNet('Escribe una dirección como 192.168.1.50','err');return}
+ for(const x of r)say(x,'happy',`¡Hola, ${rname(x)}! ¿Me escuchas?`,'test');
+});
+
+/* ---------- Arranque: sigue la partida guardada ---------- */
+let d=null;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+names=Array.isArray(cfg.names)&&cfg.names.length===2?cfg.names.map(x=>String(x).slice(0,16)):names;
+rival=['juli','papa','human'].includes(cfg.rival)?cfg.rival:'juli';level=LEVELS[cfg.level]?cfg.level:0;
+const cartas=g=>g&&g.hands&&g.deck&&g.books&&g.hands[0].length+g.hands[1].length+g.deck.length+4*(g.books[0].length+g.books[1].length);
+if(d&&cartas(d.G)===52&&d.G.phase!=='over'){
+ G=d.G;rival=d.rival;level=d.level;names=d.names;first=d.first;
+ say(rid(),'happy',line(rid(),'back',{}),'resume');
+ if(duo()){
+  view=G.turn;busy=true;covered=true;render();
+  $('hPass').textContent=`Le toca a ${nameOf(G.turn)}`;$('passText').textContent='Toca el botón cuando tengas el teléfono.';$('sPass').hidden=false;
+  if(G.phase==='answer')E.responder(G),save();
+  if(G.phase==='ask')E.preparar(G),save();
+  view=G.turn;$('hPass').textContent=`Le toca a ${nameOf(G.turn)}`;
+ }else if(G.phase==='ask')next();
+ else if(G.phase==='answer'&&G.turn===0)resolve(token,G.req,0,1);
+ else if(G.phase==='fish'&&G.turn===1)(async()=>{busy=true;render();const tk=token;if(!await callado(tk))return;const r=G.req,res=E.pescar(G);save();if(res.book>=0)di('laughing','book_me','group',res.book);di('neutral',res.lucky?'lucky_me':'miss_me','miss',r);next()})();
+ else{
+  note(G.phase==='answer'?`${nameOf(1)} te pide ${PL[G.req]}. ¿Tienes en tu mano?`:`Toca el mar para pescar. Buscas ${PL[G.req]}.`);render();idle();
+ }
+}else{
+ G=E.nueva(0);save();render();say(rid(),'happy',line(rid(),'hello',{}),'hello');idle();
+}
+}
+</script>
+<footer>Más de Juli: <a href="https://julcesfpv.github.io/ajedrez-juli-/">Ajedrez con Juli</a> · <b>Pesca con Juli</b> · <a href="https://julcesfpv.github.io/ajedrez-juli-/panel/">Panel de Juli</a> · <a href="https://julcesfpv.github.io/ajedrez-juli-/ojos/">Ojos de Juli</a></footer>
+</body>
+</html>
