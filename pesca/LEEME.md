@@ -19,5 +19,11 @@ Todo está en `index.html`. Usa la misma cara, voces y Worker de voz que el ajed
 - Los naipes son dibujos propios: cada número tiene su animal del mar.
 - Robots de verdad: usa el mismo `POST http://IP/juli` del ajedrez (ver el LEEME principal). Eventos: new_game, ask, give, go_fish, got, fishing, lucky, miss, group, refill, check_hand, tease, hint, idle, resume, game_won_by_player, game_won_by_juli, game_over.
 
+## A distancia
+- Nueva → A distancia: uno crea la sala y recibe un código de 6 letras, y el otro lo escribe en su teléfono. Cada uno ve solo su mano y contesta las preguntas del otro.
+- Usa el mismo servidor EMQX del ajedrez (Ajustes → Juego en línea). Si el ajedrez ya tiene los datos en ese mismo navegador o app, Pesca los toma solos. Cada app de iPhone guarda los suyos, así que ahí se escriben una vez.
+- **El servidor, el usuario y la contraseña no van en este repositorio**, porque es público. Se guardan solo en cada teléfono.
+- Por dentro: tema `juliajz/v1/P-<CÓDIGO>/state`, retenido y con QoS 1, con `{v, seq, game, seats, G, act, by}`. Publica solo quien hace la jugada y `seq` sube de a 1. `pres/<id>` indica si el otro está conectado. El mensaje lleva la mesa completa: alguien que mire los datos del servidor podría ver las cartas.
+
 ## App de iPhone
 El proyecto de Xcode está en `ios/Juli pesca/`. Abre esta página, así que las mejoras llegan solas. Si lo bajas de GitHub, elige tu equipo en Signing & Capabilities antes de darle a ▶.
